@@ -362,3 +362,99 @@ test('a scene restart restores progress and elapsed time', () => {
     assert.equal(state.cars?.[0]?.id, 'car-1');
     assert.equal(state.cars?.[0]?.speedRatio, 0.2);
 });
+
+function makeRescueScene(api, destinations) {
+    const carried = destinations.map((dest, i) => ({
+        newtId: String(i), dest, active: true, isCarried: true,
+        destroy() { this.active = false; }
+    }));
+    const marker = () => ({ setVisible(value) { this.visible = value; } });
+    const guide = () => ({ arrow: marker(), edge: marker() });
+    return Object.assign(Object.create(api.GameScene.prototype), {
+        player: { carried, carryCapacity: 2, y: 200 },
+        topSafe: 100, botSafe: 400, score: 0, saved: 0, teamScore: 0, streak: 0, maxStreak: 0,
+        cars: { getChildren: () => [] },
+        newts: { getChildren: () => carried.filter(n => n.active) },
+        preserveGuide: guide(), reservoirGuide: guide(),
+        carryText: { y: 60, setText(value) { this.text = value; }, setScale() {}, setColor() {} },
+        scale: { width: 390, height: 844 },
+        cache: { audio: { exists: () => false } },
+        createSuccessEffect() {}, checkAchievements() {}, updateDifficulty() {},
+        updateHUD() { this.updateRescueGuide(); }
+    });
+}
+
+for (const [dest, correct, wrong] of [['FOREST', 99, 401], ['LAKE', 401, 99]]) {
+    test(`${dest} newts stay with the player on the wrong side and score once on the right side`, () => {
+        const scene = makeRescueScene(loadGameApi(), [dest]);
+        const [newt] = scene.player.carried;
+        scene.updateHUD();
+        scene.player.y = wrong;
+        scene.checkCollisions();
+        assert.equal(scene.player.carried[0], newt);
+        assert.equal(newt.active, true);
+        assert.equal(scene.score, 0);
+        assert.equal(scene.preserveGuide.arrow.visible, dest === 'FOREST');
+        assert.equal(scene.reservoirGuide.arrow.visible, dest === 'LAKE');
+        scene.player.y = correct;
+        scene.checkCollisions();
+        scene.checkCollisions();
+        assert.equal(scene.player.carried.length, 0);
+        assert.equal(scene.saved, 1);
+        assert.equal(scene.score, 100);
+        assert.equal(scene.preserveGuide.arrow.visible, false);
+        assert.equal(scene.reservoirGuide.arrow.visible, false);
+    });
+}
+
+test('opposite destinations show both directions and score independently', () => {
+    const scene = makeRescueScene(loadGameApi(), ['FOREST', 'LAKE']);
+    scene.updateHUD();
+    assert.equal(scene.preserveGuide.arrow.visible, true);
+    assert.equal(scene.reservoirGuide.arrow.visible, true);
+    assert.match(scene.carryText.text, /↑.*Preserve.*↓.*Reservoir/);
+    scene.player.y = 99;
+    scene.checkCollisions();
+    assert.equal(scene.player.carried[0].dest, 'LAKE');
+    assert.equal(scene.preserveGuide.edge.visible, false);
+    assert.equal(scene.reservoirGuide.edge.visible, true);
+    assert.equal(scene.score, 100);
+    scene.player.y = 401;
+    scene.checkCollisions();
+    assert.equal(scene.score, 200);
+    assert.equal(scene.saved, 2);
+    assert.equal(scene.streak, 2);
+});
+
+test('a guest only reports matching rescues after sending the crossing position', () => {
+    const api = loadGameApi();
+    api.setNetworkState({ isHost: false, playerId: 'guest' });
+    const scene = makeRescueScene(api, ['FOREST', 'LAKE']);
+    scene.isMultiplayer = true;
+    const sent = [];
+    scene.isGameDataChannelReady = () => true;
+    scene.sendMultiplayerMessage = (name, payload) => sent.push([name, payload]);
+    scene.player.y = 99;
+    scene.checkCollisions();
+    assert.deepEqual(sent.map(([name]) => name), ['player_update', 'newt_save']);
+    assert.equal(sent[0][1].yRatio, 99 / scene.scale.height);
+    assert.equal(sent[1][1].newtId, '0');
+    assert.equal(scene.player.carried[0].dest, 'LAKE');
+    assert.equal(scene.teamScore, 0);
+});
+
+test('a host removal clears only the affected direction on the guest', () => {
+    const api = loadGameApi();
+    api.setNetworkState({ isHost: false, playerId: 'guest' });
+    const scene = makeRescueScene(api, ['FOREST', 'LAKE']);
+    scene.isMultiplayer = true;
+    scene.updateHUD();
+    scene.handleGameStateUpdate({
+        teamScore: 0, saved: 0, lost: 1, lives: 3, difficulty: 1,
+        newtsDelta: { remove: ['1'], upsert: [{ id: '0', xRatio: 0.5, yRatio: 0.5, isCarried: false }] }
+    });
+    assert.equal(scene.player.carried.length, 1);
+    assert.equal(scene.player.carried[0].carriedBy, 'guest');
+    assert.equal(scene.preserveGuide.arrow.visible, true);
+    assert.equal(scene.reservoirGuide.arrow.visible, false);
+});

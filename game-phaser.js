@@ -1105,310 +1105,6 @@ function frameAdjustedLerp(baseAmount, delta) {
 
 const isCompactViewport = (width, height) => Math.min(width, height) < 600;
 
-function drawMalePlayerGlobal(g, isPlayer2 = false, expression = 'frowny') {
-    g.fillStyle(0x000000, 0.4); g.fillEllipse(0, 28, 35, 12);
-    g.fillStyle(0x2c3e50); g.fillRoundedRect(-12, 8, 10, 22, 3); g.fillRoundedRect(2, 8, 10, 22, 3);
-    const skinColor = isPlayer2 ? 0xd4a574 : 0xfce4d6;
-    const skinShadow = isPlayer2 ? 0xb07d50 : 0xebb89b;
-    const skinHighlight = isPlayer2 ? 0xe8be90 : 0xfff5ee;
-    const blushColor = isPlayer2 ? 0xd96b5b : 0xf48b8b;
-    const irisColor = isPlayer2 ? 0x3388ee : 0x6e4a2e;
-    const irisOuterColor = isPlayer2 ? 0x004499 : 0x3a2416;
-    const browColor = isPlayer2 ? 0x22150c : 0x2e1d14;
-    const noseColor = isPlayer2 ? 0xb8906a : 0xdb9f8c;
-    const lipOutline = isPlayer2 ? 0x883530 : 0xa64545;
-    const lipColor = isPlayer2 ? 0xba5a52 : 0xd97777;
-
-    g.fillStyle(skinColor);
-    g.fillCircle(-20, -5, 6);
-    g.fillCircle(20, -5, 6);
-    const vestColor = isPlayer2 ? 0xff8800 : 0xccff00;
-    const reflectiveSilver = 0xdddddd;
-    const accentColor = isPlayer2 ? 0xffcc00 : 0xff6b00;
-
-    g.fillStyle(vestColor);
-    g.fillRoundedRect(-18, -18, 36, 32, 5);
-
-    g.fillStyle(accentColor);
-    g.fillRect(-14, -18, 12, 32);
-    g.fillRect(2, -18, 12, 32);
-    g.fillRect(-18, -4, 36, 12);
-
-    g.fillStyle(reflectiveSilver);
-    g.fillRect(-12, -18, 8, 32);
-    g.fillRect(4, -18, 8, 32);
-    g.fillRect(-18, -2, 36, 8);
-
-    g.fillStyle(skinShadow);
-    g.fillEllipse(0, -13, 10, 4);
-
-    g.fillStyle(skinColor);
-    g.fillCircle(-14, -26, 3.5);
-    g.fillCircle(14, -26, 3.5);
-    g.fillStyle(skinShadow, 0.6);
-    g.fillCircle(-14, -26, 1.8);
-    g.fillCircle(14, -26, 1.8);
-
-    g.fillStyle(skinColor);
-    g.fillCircle(0, -26, 14);
-
-    g.fillStyle(blushColor, 0.25);
-    g.fillEllipse(-7.5, -23, 4.5, 3);
-    g.fillEllipse(7.5, -23, 4.5, 3);
-
-    g.fillStyle(0xffffff);
-    g.fillEllipse(-5.5, -28, 4.5, 3.2);
-    g.fillEllipse(5.5, -28, 4.5, 3.2);
-    g.fillStyle(0xdcd8d4, 0.5);
-    g.fillEllipse(-5.5, -29, 4, 1.6);
-    g.fillEllipse(5.5, -29, 4, 1.6);
-
-    g.fillStyle(irisOuterColor);
-    g.fillCircle(-5.5, -28, 2.3);
-    g.fillCircle(5.5, -28, 2.3);
-    g.fillStyle(irisColor);
-    g.fillCircle(-5.5, -28, 1.9);
-    g.fillCircle(5.5, -28, 1.9);
-    g.fillStyle(0x050505);
-    g.fillCircle(-5.5, -28, 1.1);
-    g.fillCircle(5.5, -28, 1.1);
-    g.fillStyle(0xffffff);
-    g.fillCircle(-4.5, -29, 0.8);
-    g.fillCircle(6.5, -29, 0.8);
-    g.fillStyle(0xffffff, 0.6);
-    g.fillCircle(-6.2, -27.2, 0.45);
-    g.fillCircle(4.8, -27.2, 0.45);
-
-    g.lineStyle(1, 0x22150c, 0.55);
-    g.beginPath();
-    g.arc(-5.5, -29, 3.6, Math.PI * 1.1, Math.PI * 1.9, false);
-    g.strokePath();
-    g.beginPath();
-    g.arc(5.5, -29, 3.6, Math.PI * 1.1, Math.PI * 1.9, false);
-    g.strokePath();
-
-    g.lineStyle(1, browColor, 0.75);
-    g.beginPath();
-    if (expression === 'smiley') {
-        g.arc(-5.5, -34, 3.2, Math.PI * 0.15, Math.PI * 0.85, false);
-        g.strokePath();
-        g.beginPath();
-        g.arc(5.5, -34, 3.2, Math.PI * 0.15, Math.PI * 0.85, false);
-    } else {
-        g.lineBetween(-8.5, -33, -3, -34);
-        g.strokePath();
-        g.beginPath();
-        g.lineBetween(3, -34, 8.5, -33);
-    }
-    g.strokePath();
-
-    g.fillStyle(skinHighlight, 0.35);
-    g.fillEllipse(-1.2, -25.5, 1.8, 3.2);
-    g.fillStyle(noseColor);
-    g.fillEllipse(0, -23.2, 2.4, 1.8);
-    g.fillStyle(skinShadow, 0.35);
-    g.fillEllipse(0, -22.2, 2.6, 1.2);
-
-    if (expression === 'smiley') {
-        g.lineStyle(1.6, lipOutline);
-        g.beginPath();
-        g.arc(0, -19.5, 4.5, 0.12 * Math.PI, 0.88 * Math.PI, false);
-        g.strokePath();
-        g.fillStyle(0xffffff, 0.9);
-        g.fillEllipse(0, -18.2, 3.4, 1.3);
-        g.fillStyle(lipColor);
-        g.fillEllipse(0, -16.8, 3.6, 1.4);
-    } else {
-        g.lineStyle(1.6, lipOutline);
-        g.beginPath();
-        g.lineBetween(-3.5, -17.5, 3.5, -17.5);
-        g.strokePath();
-        g.fillStyle(lipColor);
-        g.fillEllipse(0, -16.2, 3.2, 1.3);
-    }
-
-    // ===== NATURAL SOFT SHADING (no harsh lines) =====
-    g.fillStyle(skinShadow, 0.14);
-    g.fillEllipse(0, -14.5, 18, 4.5);
-    g.fillStyle(skinHighlight, 0.16);
-    g.fillEllipse(-2.4, -24.5, 2.4, 3.8);
-    g.fillEllipse(2.4, -24.5, 2.4, 3.8);
-
-    const capColor = isPlayer2 ? 0x0066cc : 0xff0000;
-    const capDarkColor = isPlayer2 ? 0x004499 : 0xcc0000;
-    g.fillStyle(0x000000, 0.25);
-    g.fillEllipse(0, -32, 22, 6);
-    g.fillStyle(capColor);
-    g.fillEllipse(0, -40, 26, 14);
-    g.fillStyle(capDarkColor);
-    g.fillRoundedRect(-13, -42, 26, 6, 2);
-    g.fillStyle(capDarkColor);
-    g.fillCircle(0, -47, 2.5);
-}
-
-function drawFemalePlayerGlobal(g, isPlayer2 = false, expression = 'frowny') {
-    g.fillStyle(0x000000, 0.4); g.fillEllipse(0, 28, 35, 12);
-    g.fillStyle(0x2c3e50); g.fillRoundedRect(-12, 8, 10, 22, 3); g.fillRoundedRect(2, 8, 10, 22, 3);
-    const skinColor = isPlayer2 ? 0xd4a574 : 0xfce4d6;
-    const skinShadow = isPlayer2 ? 0xb07d50 : 0xebb89b;
-    const skinHighlight = isPlayer2 ? 0xe8be90 : 0xfff5ee;
-    const blushColor = isPlayer2 ? 0xd96b5b : 0xf48b8b;
-    const irisColor = isPlayer2 ? 0x3ca86e : 0x7a4422;
-    const irisOuterColor = isPlayer2 ? 0x1e6e44 : 0x4a2a1a;
-    const browColor = isPlayer2 ? 0x5a1800 : 0x2e1d14;
-    const noseColor = isPlayer2 ? 0xc4a088 : 0xdb9f8c;
-    const lipOutline = isPlayer2 ? 0x993530 : 0xc75060;
-    const lipColor = isPlayer2 ? 0xc75850 : 0xeb7888;
-    const hairColor = isPlayer2 ? 0x8b2500 : 0x3d2314;
-    const hairHighlight = isPlayer2 ? 0xa83c14 : 0x5a3d2b;
-
-    g.fillStyle(skinColor);
-    g.fillCircle(-20, -5, 6);
-    g.fillCircle(20, -5, 6);
-    const vestColor = isPlayer2 ? 0x00ccaa : 0xccff00;
-    const reflectiveSilver = 0xdddddd;
-    const accentColor = isPlayer2 ? 0x00ffcc : 0xff6b00;
-
-    g.fillStyle(vestColor);
-    g.fillRoundedRect(-18, -18, 36, 32, 5);
-
-    g.fillStyle(accentColor);
-    g.fillRect(-14, -18, 12, 32);
-    g.fillRect(2, -18, 12, 32);
-    g.fillRect(-18, -4, 36, 12);
-
-    g.fillStyle(reflectiveSilver);
-    g.fillRect(-12, -18, 8, 32);
-    g.fillRect(4, -18, 8, 32);
-    g.fillRect(-18, -2, 36, 8);
-
-    g.fillStyle(hairColor);
-    g.fillEllipse(0, -32, 24, 20);
-    g.fillEllipse(-15, -14, 11, 32);
-    g.fillEllipse(15, -14, 11, 32);
-    g.fillEllipse(-13, 6, 8, 16);
-    g.fillEllipse(13, 6, 8, 16);
-    g.fillStyle(hairHighlight);
-    g.fillEllipse(-11, -22, 3.5, 18);
-    g.fillEllipse(11, -22, 3.5, 18);
-
-    g.fillStyle(skinShadow);
-    g.fillEllipse(0, -13, 10, 4);
-
-    g.fillStyle(skinColor);
-    g.fillCircle(-13.5, -26, 3);
-    g.fillCircle(13.5, -26, 3);
-    g.fillStyle(isPlayer2 ? 0xffd700 : 0x00ffff, 0.9);
-    g.fillCircle(-13.5, -24, 1.2);
-    g.fillCircle(13.5, -24, 1.2);
-
-    g.fillStyle(skinColor);
-    g.fillCircle(0, -26, 13.5);
-
-    g.fillStyle(blushColor, 0.25);
-    g.fillEllipse(-7.5, -23, 4.5, 3);
-    g.fillEllipse(7.5, -23, 4.5, 3);
-
-    g.fillStyle(0xffffff);
-    g.fillEllipse(-5.5, -28, 4.5, 3.4);
-    g.fillEllipse(5.5, -28, 4.5, 3.4);
-
-    g.fillStyle(irisOuterColor);
-    g.fillCircle(-5.5, -28, 2.4);
-    g.fillCircle(5.5, -28, 2.4);
-    g.fillStyle(irisColor);
-    g.fillCircle(-5.5, -28, 2.0);
-    g.fillCircle(5.5, -28, 2.0);
-    g.fillStyle(0x050505);
-    g.fillCircle(-5.5, -28, 1.1);
-    g.fillCircle(5.5, -28, 1.1);
-    g.fillStyle(0xffffff);
-    g.fillCircle(-4.5, -29, 0.9);
-    g.fillCircle(6.5, -29, 0.9);
-    g.fillStyle(0xffffff, 0.65);
-    g.fillCircle(-6.2, -27.2, 0.45);
-    g.fillCircle(4.8, -27.2, 0.45);
-
-    g.lineStyle(1, 0x1a0f08, 0.5);
-    g.beginPath();
-    g.arc(-5.5, -29.2, 3.6, Math.PI * 1.08, Math.PI * 1.92, false);
-    g.strokePath();
-    g.beginPath();
-    g.arc(5.5, -29.2, 3.6, Math.PI * 1.08, Math.PI * 1.92, false);
-    g.strokePath();
-
-    g.lineStyle(1, 0x1a0f08, 0.55);
-    g.lineBetween(-8.5, -29, -10, -30.5);
-    g.lineBetween(8.5, -29, 10, -30.5);
-
-    g.lineStyle(1, browColor, 0.6);
-    g.beginPath();
-    if (expression === 'smiley') {
-        g.arc(-5.5, -35, 3.5, Math.PI * 1.15, Math.PI * 1.85, false);
-        g.strokePath();
-        g.beginPath();
-        g.arc(5.5, -35, 3.5, Math.PI * 1.15, Math.PI * 1.85, false);
-    } else {
-        g.lineBetween(-9, -32.5, -2.5, -34.2);
-        g.strokePath();
-        g.beginPath();
-        g.lineBetween(2.5, -34.2, 9, -32.5);
-    }
-    g.strokePath();
-
-    g.fillStyle(skinHighlight, 0.3);
-    g.fillEllipse(-1.4, -25.8, 1.8, 3.0);
-    g.fillStyle(noseColor);
-    g.fillEllipse(0, -23.5, 2.2, 1.5);
-    g.fillStyle(skinShadow, 0.35);
-    g.fillEllipse(0, -22.8, 2.0, 1.0);
-
-    if (expression === 'smiley') {
-        g.lineStyle(1.6, lipOutline);
-        g.beginPath();
-        g.arc(0, -20, 4.4, 0.12 * Math.PI, 0.88 * Math.PI, false);
-        g.strokePath();
-        g.fillStyle(0xffffff, 0.95);
-        g.fillEllipse(0, -18.4, 3.4, 1.3);
-        g.fillStyle(lipColor);
-        g.fillEllipse(0, -17.2, 3.6, 1.5);
-        g.fillStyle(0xffffff, 0.5);
-        g.fillEllipse(0, -17, 1.5, 0.6);
-    } else {
-        g.lineStyle(1.5, lipOutline);
-        g.beginPath();
-        g.lineBetween(-3.2, -18, 3.2, -18);
-        g.strokePath();
-        g.fillStyle(lipColor);
-        g.fillEllipse(0, -16.8, 3, 1.3);
-        g.fillStyle(0xffffff, 0.35);
-        g.fillCircle(0, -16.8, 0.6);
-    }
-
-    // ===== NATURAL SOFT SHADING (no harsh lines) =====
-    g.fillStyle(skinShadow, 0.13);
-    g.fillEllipse(0, -12.5, 16, 4);
-    g.fillStyle(skinHighlight, 0.16);
-    g.fillEllipse(-2.4, -24.8, 2.4, 3.8);
-    g.fillEllipse(2.4, -24.8, 2.4, 3.8);
-    g.fillStyle(hairHighlight, 0.45);
-    g.fillEllipse(-7, -33, 3, 9);
-    g.fillEllipse(7, -33, 3, 9);
-    g.fillStyle(hairColor);
-    g.fillEllipse(-5, -34, 10, 8);
-    g.fillEllipse(5, -34, 10, 8);
-    g.fillEllipse(0, -38, 20, 10);
-    if (isPlayer2) {
-        g.fillStyle(0x9933ff);
-        g.fillRoundedRect(-14, -38, 28, 5, 2);
-    } else {
-        g.fillStyle(0xff3399);
-        g.fillRoundedRect(-14, -38, 28, 5, 2);
-    }
-    g.fillStyle(hairHighlight, 0.7);
-    g.fillEllipse(0, -35, 12, 3);
-}
-
 // ===== SPLASH SCENE =====
 class SplashScene extends Phaser.Scene {
     constructor() { super({ key: 'SplashScene' }); }
@@ -2529,8 +2225,6 @@ class GameScene extends Phaser.Scene {
     }
 
     preload() {
-        this.load.image('newt', 'assets/newt.png');
-        this.load.image('newtXing', 'assets/newt_Xing.png');
         this.load.audio('sfx_saved', 'assets/sfx_saved.mp3');
         this.load.audio('sfx_hit', 'assets/sfx_hit.mp3');
         this.load.audio('sfx_crash', 'assets/sfx_crash.mp3');
@@ -2586,6 +2280,7 @@ class GameScene extends Phaser.Scene {
         this.cars = this.add.group();
         this.newts = this.add.group();
 
+        createNewtAtlas(this);
         this.createEnvironment();
         this.createPlayer();
         
@@ -2663,99 +2358,15 @@ class GameScene extends Phaser.Scene {
         this.topSafe = this.roadY;
         this.botSafe = this.roadY + this.roadHeight;
         this.rainDropCount = this.isCompact ? 40 : 80;
-        this.rainLayerCount = this.isCompact ? 3 : 5;
-        this.forestLayerCount = this.isCompact ? 2 : 3;
     }
 
     createEnvironment() {
-        const { width, height } = this.scale;
-        const g = this.add.graphics();
-
-        // Open Space Preserve (top) - High Res Forest
-        g.fillGradientStyle(0x051805, 0x051805, 0x0a2a0a, 0x0a2a0a);
-        g.fillRect(0, 0, width, this.topSafe);
-
-        // Draw dense forest with depth
-        const layers = this.forestLayerCount;
-        for (let l = 0; l < layers; l++) {
-            const density = this.isCompact ? 55 : 40; // Horizontal spacing
-            // Darker in back, lighter in front
-            const brightness = 0.4 + (l * 0.2);
-            const baseColor = Phaser.Display.Color.GetColor(30 * brightness, 80 * brightness, 40 * brightness);
-
-            for (let x = -20; x < width + 20; x += density * (0.8 + Math.random() * 0.4)) {
-                const height = (this.isCompact ? 32 : 40) + (l * 10) + Math.random() * 15;
-                const w = (this.isCompact ? 20 : 25) + (l * 5);
-
-                g.fillStyle(baseColor);
-
-                // Draw Pine Tree (3 triangles stacked)
-                // Bottom tier
-                g.fillTriangle(x, this.topSafe, x + w / 2, this.topSafe - height * 0.4, x + w, this.topSafe);
-                // Middle tier
-                g.fillTriangle(x + w * 0.1, this.topSafe - height * 0.3, x + w / 2, this.topSafe - height * 0.7, x + w * 0.9, this.topSafe - height * 0.3);
-                // Top tier
-                g.fillTriangle(x + w * 0.2, this.topSafe - height * 0.6, x + w / 2, this.topSafe - height, x + w * 0.8, this.topSafe - height * 0.6);
-            }
-        }
-
-        // Lexington Reservoir (bottom) - High Res Water
-        // Deep water base
-        g.fillGradientStyle(0x001133, 0x001133, 0x002244, 0x002244);
-        g.fillRect(0, this.botSafe, width, height - this.botSafe);
-
-        // Procedural Waves - Multiple layers for "high res" feel
-        const waveLayers = this.rainLayerCount;
-        for (let l = 0; l < waveLayers; l++) {
-            const yBase = this.botSafe + 10 + (l * ((height - this.botSafe) / waveLayers));
-            g.lineStyle(2, 0x44aadd, 0.3 - (l * 0.05)); // Fades out slightly at bottom
-            g.fillStyle(0x003366, 0.3); // Semi-transparent fill for depth
-
-            g.beginPath();
-            g.moveTo(0, height);
-            g.lineTo(0, yBase);
-
-            // Draw sine wave across width
-            const freq = 0.02 + (l * 0.005);
-            const amp = 5 + (l * 2);
-            for (let x = 0; x <= width; x += this.isCompact ? 16 : 10) {
-                const y = yBase + Math.sin(x * freq + l) * amp;
-                g.lineTo(x, y);
-            }
-            g.lineTo(width, height);
-            g.closePath();
-            g.fillPath();
-            g.strokePath();
-
-            // Add shimmering highlights
-            g.fillStyle(0xffffff, 0.1);
-            const shimmerStep = this.isCompact ? 80 : 50;
-            for (let x = 0; x < width; x += shimmerStep + Math.random() * shimmerStep) {
-                const y = yBase + Math.sin(x * freq + l) * amp;
-                g.fillCircle(x, y, 1.5);
-            }
-        }
-
-        // Road
-        g.fillStyle(0x111111);
-        g.fillRect(0, this.roadY, width, this.roadHeight);
-
-        g.lineStyle(3, 0x00ffff, 0.4);
-        g.lineBetween(0, this.roadY, width, this.roadY);
-        g.lineBetween(0, this.botSafe, width, this.botSafe);
-
-        // Lane dividers
-        for (let i = 1; i < 4; i++) {
-            const y = this.roadY + i * this.laneHeight;
-            for (let x = 20; x < width; x += 70) {
-                g.fillStyle(0xffcc33, 0.7);
-                g.fillRoundedRect(x, y - 3, 35, 6, 3);
-            }
-        }
+        const { width } = this.scale;
+        drawHabitat(this);
 
         // Road name - subtle in center
-        this.add.text(width / 2, this.roadY + this.roadHeight / 2, 'ALMA BRIDGE ROAD', {
-            fontFamily: 'Outfit, sans-serif', fontSize: this.isCompact ? '12px' : '14px', color: '#333333', fontStyle: 'italic'
+        this.add.text(width / 2, this.roadY + this.roadHeight / 2 - 14, 'ALMA BRIDGE ROAD', {
+            fontFamily: 'Outfit, sans-serif', fontSize: this.isCompact ? '12px' : '14px', color: '#a2b2bd', fontStyle: 'italic'
         }).setOrigin(0.5).setAlpha(0.5);
 
         // Location labels with MapPing icons
@@ -2779,45 +2390,21 @@ class GameScene extends Phaser.Scene {
         const botIcon = this.add.graphics();
         Icons.drawMapPin(botIcon, botText.x - botText.width / 2 - (this.isCompact ? 12 : 18), this.botSafe + botTextOffset - 1, this.isCompact ? 14 : 18, 0x44aadd);
 
-        // Newt crossing signs - diagonally opposite (top-left and bottom-right at road edges)
-        const signSize = this.isCompact ? 40 : 50;
-        const signOffset = this.isCompact ? 34 : 45;
-        this.add.image(signOffset, this.topSafe - topTextOffset, 'newtXing').setDisplaySize(signSize, signSize);
-        this.add.image(width - signOffset, this.botSafe - topTextOffset, 'newtXing').setDisplaySize(signSize, signSize);
-    }
-
-    createCrossingSign(x, y) {
-        const g = this.add.graphics();
-        // Yellow diamond background
-        g.fillStyle(0xffcc00);
-        g.beginPath();
-        g.moveTo(x, y - 22);
-        g.lineTo(x + 18, y);
-        g.lineTo(x, y + 22);
-        g.lineTo(x - 18, y);
-        g.closePath();
-        g.fillPath();
-        // Black border
-        g.lineStyle(2, 0x000000, 1);
-        g.beginPath();
-        g.moveTo(x, y - 22);
-        g.lineTo(x + 18, y);
-        g.lineTo(x, y + 22);
-        g.lineTo(x - 18, y);
-        g.closePath();
-        g.strokePath();
-        // Newt silhouette
-        g.lineStyle(2, 0x000000, 1);
-        g.beginPath();
-        g.moveTo(x - 8, y); g.lineTo(x + 8, y);
-        g.moveTo(x + 8, y); g.lineTo(x + 10, y - 2);
-        g.moveTo(x + 8, y); g.lineTo(x + 10, y + 2);
-        g.moveTo(x - 8, y); g.lineTo(x - 12, y + 4);
-        g.moveTo(x + 4, y); g.lineTo(x + 6, y - 6);
-        g.moveTo(x + 4, y); g.lineTo(x + 6, y + 6);
-        g.moveTo(x - 4, y); g.lineTo(x - 6, y - 6);
-        g.moveTo(x - 4, y); g.lineTo(x - 6, y + 6);
-        g.strokePath();
+        // Reserve space for hearts, the room code and the fullscreen button.
+        const availableHeight = this.topSafe - (this.isMultiplayer ? 80 : 48);
+        const horizontal = availableHeight < 88 && width >= 500;
+        const margin = horizontal && availableHeight < 46
+            ? (this.isMultiplayer ? 110 : 82)
+            : (this.isCompact ? 8 : 14);
+        const key = crossingSignTexture(this, horizontal);
+        const topSign = this.add.image(margin, this.topSafe - 4, key).setOrigin(0, 1);
+        const bottomSign = this.add.image(width - margin, this.botSafe + 4, key).setOrigin(1, 0);
+        const space = Math.min(topText.x - topText.width / 2 - 28, width - botText.x - botText.width / 2) - margin - 4;
+        const signScale = Math.max(0, Math.min(1 / 3, space / topSign.width,
+            horizontal ? 1 / 3 : availableHeight / topSign.height));
+        topSign.setScale(signScale);
+        bottomSign.setScale(signScale);
+        this.topSignBounds = topSign.getBounds();
     }
 
     createPlayer() {
@@ -2825,17 +2412,9 @@ class GameScene extends Phaser.Scene {
         this.player = this.add.container(width / 2, this.botSafe + 60);
         this.player.setDepth(50);
         this.player.setScale(this.layoutScale);
-        const g = this.add.graphics();
-        
-        if (selectedCharacter === 'female') {
-            this.drawFemalePlayer(g);
-        } else {
-            this.drawMalePlayer(g);
-        }
-        
-        this.player.add(g);
-        this.player.graphics = g;
-        
+        this.player.graphics = createVolunteer(this, selectedCharacter);
+        this.player.add(this.player.graphics);
+
         // Apply character-specific stats
         const stats = CHARACTER_STATS[selectedCharacter];
         this.player.speed = GAME_CONFIG.PLAYER_SPEED * stats.speedMultiplier * (this.isCompact ? 0.92 : 1);
@@ -2848,16 +2427,11 @@ class GameScene extends Phaser.Scene {
 
     updatePlayerExpression(playerObj, characterType, isPlayer2 = false) {
         if (!playerObj || !playerObj.graphics) return;
-        const carriedCount = playerObj.carried ? playerObj.carried.length : 0;
-        const expression = carriedCount > 0 ? 'smiley' : 'frowny';
-        if (playerObj.lastExpression !== expression) {
-            playerObj.lastExpression = expression;
-            playerObj.graphics.clear();
-            if (characterType === 'female') {
-                this.drawFemalePlayer(playerObj.graphics, isPlayer2, expression);
-            } else {
-                this.drawMalePlayer(playerObj.graphics, isPlayer2, expression);
-            }
+        if (playerObj.nameLabel) playerObj.nameLabel.setFlipX(playerObj.scaleX < 0);
+        const smiling = playerObj.carried.length > 0;
+        if (playerObj.smiling !== smiling) {
+            playerObj.smiling = smiling;
+            playerObj.graphics.setTexture(volunteerTexture(this, characterType, isPlayer2, smiling));
         }
     }
 
@@ -2870,17 +2444,8 @@ class GameScene extends Phaser.Scene {
         this.remotePlayer.setDepth(49); // Slightly below local player
         this.remotePlayer.setScale(this.layoutScale);
         
-        const g = this.add.graphics();
-        
-        // Draw remote player with P2 colors
-        if (remoteCharacter === 'female') {
-            this.drawFemalePlayer(g, true); // true = isPlayer2
-        } else {
-            this.drawMalePlayer(g, true);
-        }
-        
-        this.remotePlayer.add(g);
-        this.remotePlayer.graphics = g;
+        this.remotePlayer.graphics = createVolunteer(this, remoteCharacter, true);
+        this.remotePlayer.add(this.remotePlayer.graphics);
         this.remotePlayer.netTargetX = startX;
         this.remotePlayer.netTargetY = this.botSafe + 60;
         this.remotePlayer.lastNetUpdateAt = 0;
@@ -2899,6 +2464,7 @@ class GameScene extends Phaser.Scene {
             strokeThickness: 2
         }).setOrigin(0.5);
         this.remotePlayer.add(label);
+        this.remotePlayer.nameLabel = label;
         
         // Add P1 label above local player
         const p1Label = this.add.text(0, -55, 'P1', {
@@ -2909,6 +2475,7 @@ class GameScene extends Phaser.Scene {
             strokeThickness: 2
         }).setOrigin(0.5);
         this.player.add(p1Label);
+        this.player.nameLabel = p1Label;
         
         this.remoteWalkTime = 0;
     }
@@ -2920,12 +2487,11 @@ class GameScene extends Phaser.Scene {
         if (state.player) {
             this.player.x = state.player.xRatio * width;
             this.player.y = state.player.yRatio * height;
-            this.player.scaleX = state.player.scaleX;
+            this.player.scaleX = state.player.scaleX < 0 ? -this.layoutScale : this.layoutScale;
         }
 
         (state.newts || []).forEach(data => {
-            const newt = this.add.image(data.xRatio * width, data.yRatio * height, 'newt');
-            newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE);
+            const newt = this.createNewt(data.xRatio * width, data.yRatio * height);
             newt.setDepth(data.isCarried ? 55 : 25);
             newt.dir = data.dir;
             newt.dest = data.dest;
@@ -3144,7 +2710,7 @@ class GameScene extends Phaser.Scene {
         const payload = {
             playerId: playerId,
             xRatio: quantizeRatio(this.player.x / width),
-            yRatio: quantizeRatio(this.player.y / height),
+            yRatio: force ? this.player.y / height : quantizeRatio(this.player.y / height),
             scaleX: this.player.scaleX,
             carriedCount: this.player.carried.length,
             timestamp: now
@@ -3265,21 +2831,13 @@ class GameScene extends Phaser.Scene {
             this.remotePlayer.y = targetY;
         }
         
-        this.remotePlayer.scaleX = data.scaleX;
+        this.remotePlayer.scaleX = data.scaleX < 0 ? -this.layoutScale : this.layoutScale;
         
         // Update remote carried count for display
         const previousCarriedCount = this.remoteCarriedCount || 0;
         this.remoteCarriedCount = data.carriedCount || 0;
-        if (this.remotePlayer && this.remotePlayer.carried) {
-            while (this.remotePlayer.carried.length > this.remoteCarriedCount) {
-                const extra = this.remotePlayer.carried.pop();
-                if (extra) {
-                    extra.isCarried = false;
-                    extra.carriedBy = null;
-                    extra.destroy();
-                }
-            }
-        }
+        // A count cannot identify which of two newts was saved. Only remove
+        // the matching newt on a save, hit or authoritative world update.
         if (previousCarriedCount !== this.remoteCarriedCount) this.updateHUD();
     }
 
@@ -3299,13 +2857,6 @@ class GameScene extends Phaser.Scene {
         const moved = Math.abs(this.remotePlayer.x - previousX) + Math.abs(this.remotePlayer.y - previousY) > 0.25;
         this.remoteWalkTime = (this.remoteWalkTime || 0) + delta * 0.015;
         this.remotePlayer.graphics.y = moved ? Math.sin(this.remoteWalkTime) * 3 : Math.sin(this.time.now * 0.003) * 1.5;
-
-        if (this.remotePlayer.carried) {
-            this.remotePlayer.carried.forEach((newt, index) => {
-                newt.x = this.remotePlayer.x + (index === 0 ? -22 : 22);
-                newt.y = this.remotePlayer.y - 18;
-            });
-        }
     }
 
     handleGameStateUpdate(data) {
@@ -3332,6 +2883,14 @@ class GameScene extends Phaser.Scene {
                 this.syncCars(data.cars);
             }
         }
+        // A host removal or competing pickup cancels the guest's local hint.
+        // An older position packet can still be in flight during a pickup.
+        this.player.carried = this.player.carried.filter(newt => {
+            if (!newt.active || (newt.carriedBy && newt.carriedBy !== playerId)) return false;
+            newt.isCarried = true;
+            newt.carriedBy = playerId;
+            return true;
+        });
         this.updateHUD();
     }
 
@@ -3372,8 +2931,7 @@ class GameScene extends Phaser.Scene {
                 existing.dest = nData.dest || existing.dest;
                 currentNewts.delete(nData.id);
             } else if (!nData.isCarried) {
-                const newt = this.add.image(localX, localY, 'newt');
-                newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE);
+                const newt = this.createNewt(localX, localY);
                 newt.setDepth(25);
                 newt.dir = nData.dir || 1;
                 newt.dest = nData.dest;
@@ -3479,8 +3037,7 @@ class GameScene extends Phaser.Scene {
                 currentNewts.delete(nData.id);
             } else if (!nData.isCarried) {
                 // Create new newt on guest
-                const newt = this.add.image(localX, localY, 'newt');
-                newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE);
+                const newt = this.createNewt(localX, localY);
                 newt.setDepth(25);
                 newt.dir = nData.dir || 1;
                 newt.dest = nData.dest;
@@ -3542,22 +3099,12 @@ class GameScene extends Phaser.Scene {
     }
 
     createCarFromData(data) {
-        const container = this.add.container(data.x, data.y);
-        container.setDepth(30);
-
-        const g = this.add.graphics();
-        const color = data.color;
-        const dir = data.dir;
-
-        if (data.type === 'car') this.draw3DCar(g, color, dir);
-        else if (data.type === 'truck') this.draw3DTruck(g, color, dir);
-        else if (data.type === 'motorbike') this.draw3DMotorbike(g, color, dir);
-
-        container.add(g);
+        const container = this.add.container(data.x, data.y).setDepth(30);
+        container.add(createVehicle(this, data.type, data.color, data.dir));
         container.speed = data.speed;
         container.type = data.type;
-        container.carColor = color;
-        container.dir = dir;
+        container.carColor = data.color;
+        container.dir = data.dir;
         container.lane = data.lane;
         container.carId = data.id;
         container.w = data.w;
@@ -3569,8 +3116,7 @@ class GameScene extends Phaser.Scene {
     handleNewtSpawn(data) {
         if (isHost) return; // Host spawns locally
         
-        const newt = this.add.image(data.x, data.y, 'newt');
-        newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE);
+        const newt = this.createNewt(data.x, data.y);
         newt.setDepth(25);
         newt.dir = data.dir;
         newt.dest = data.dest;
@@ -3590,6 +3136,7 @@ class GameScene extends Phaser.Scene {
             const localIdx = this.player.carried.indexOf(newt);
             if (localIdx !== -1) {
                 this.player.carried.splice(localIdx, 1);
+                this.updateHUD();
             }
             newt.isCarried = true;
             newt.carriedBy = data.playerId; // Use actual playerId for proper sync
@@ -3615,6 +3162,7 @@ class GameScene extends Phaser.Scene {
         }
 
         if (savedNewt) {
+            if (this.player) this.player.carried = this.player.carried.filter(n => n !== savedNewt);
             if (this.remotePlayer && this.remotePlayer.carried) {
                 this.remotePlayer.carried = this.remotePlayer.carried.filter(n => n !== savedNewt);
             }
@@ -3639,8 +3187,8 @@ class GameScene extends Phaser.Scene {
         const remoteY = this.remotePlayer.netTargetY ?? this.remotePlayer.y;
         if (!Number.isFinite(remoteY)) return false;
 
-        return (newt.dest === 'FOREST' && remoteY < this.topSafe) ||
-            (newt.dest === 'LAKE' && remoteY > this.botSafe);
+        const side = this.safeSide(remoteY);
+        return side !== null && newt.dest === side;
     }
 
     requestPlayerHit() {
@@ -3688,8 +3236,6 @@ class GameScene extends Phaser.Scene {
         if (decrementLives) {
             this.lives--;
         }
-        this.updateHUD();
-
         this.streak = 0;
 
         if (this.cache.audio.exists('sfx_crash')) {
@@ -3703,7 +3249,9 @@ class GameScene extends Phaser.Scene {
 
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
 
-        this.player.carried.forEach(n => n.destroy()); this.player.carried = [];
+        this.player.carried.forEach(n => n.destroy());
+        this.player.carried = [];
+        this.updateHUD();
         this.cameras.main.flash(150, 255, 50, 50, false);
         this.player.invincible = true;
         this.time.delayedCall(2000, () => { this.player.invincible = false; this.player.alpha = 1; });
@@ -3893,14 +3441,6 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    drawMalePlayer(g, isPlayer2 = false, expression = 'frowny') {
-        drawMalePlayerGlobal(g, isPlayer2, expression);
-    }
-
-    drawFemalePlayer(g, isPlayer2 = false, expression = 'frowny') {
-        drawFemalePlayerGlobal(g, isPlayer2, expression);
-    }
-
     createHUD() {
         const padding = this.isCompact ? 12 : 20;
         const style = { fontFamily: 'Fredoka, sans-serif', fontSize: this.isCompact ? '16px' : '20px', color: '#ffffff', stroke: '#000', strokeThickness: this.isCompact ? 2 : 3 };
@@ -3934,7 +3474,10 @@ class GameScene extends Phaser.Scene {
             color: '#aaaaaa'
         }).setOrigin(1, 0).setDepth(200);
 
-        this.carryText = this.add.text(this.scale.width / 2, padding, '', {
+        // Keep the directions clear of score and quit on narrow screens.
+        const narrow = this.scale.width < 600 && this.scale.height >= 500;
+        const carryY = narrow ? (this.isMultiplayer ? 90 : 60) : (this.scale.height < 400 ? 7 : padding);
+        this.carryText = this.add.text(this.scale.width / 2, carryY, '', {
             ...style,
             color: '#00ffff',
             shadow: { offsetX: 2, offsetY: 2, color: '#000000', blur: 3, fill: true }
@@ -3942,6 +3485,9 @@ class GameScene extends Phaser.Scene {
 
         // Carrying label background pill
         this.carryBg = this.add.graphics().setDepth(199);
+
+        this.preserveGuide = this.createRescueGuide(-1, 0x78ff9d, this.topSafe);
+        this.reservoirGuide = this.createRescueGuide(1, 0x61d9ff, this.botSafe);
 
         // Stats panel with semi-transparent dark background
         this.statsBg = this.add.graphics().setDepth(199);
@@ -4015,6 +3561,59 @@ class GameScene extends Phaser.Scene {
         this.updateHUD();
     }
 
+    createRescueGuide(dir, color, boundary) {
+        // Only the local volunteer gets arrows. Keep them in world coordinates
+        // so turning left never flips them or any writing.
+        const edge = this.add.graphics().setDepth(2);
+        edge.lineStyle(10, color, 0.18);
+        edge.lineBetween(0, boundary, this.scale.width, boundary);
+        edge.lineStyle(3, color);
+        edge.lineBetween(0, boundary, this.scale.width, boundary);
+
+        const arrow = this.add.graphics().setDepth(105).setScale(this.layoutScale);
+        arrow.fillStyle(color);
+        arrow.lineStyle(3, 0x081322);
+        arrow.beginPath();
+        arrow.moveTo(0, 15 * dir);
+        arrow.lineTo(15, -1 * dir);
+        arrow.lineTo(6, -1 * dir);
+        arrow.lineTo(6, -13 * dir);
+        arrow.lineTo(-6, -13 * dir);
+        arrow.lineTo(-6, -1 * dir);
+        arrow.lineTo(-15, -1 * dir);
+        arrow.closePath();
+        arrow.fillPath();
+        arrow.strokePath();
+        return { edge, arrow };
+    }
+
+    updateRescueGuide() {
+        const { carried, carryCapacity } = this.player;
+        const up = carried.some(n => n.dest === 'FOREST');
+        const down = carried.some(n => n.dest === 'LAKE');
+        this.preserveGuide.edge.setVisible(up);
+        this.preserveGuide.arrow.setVisible(up);
+        this.reservoirGuide.edge.setVisible(down);
+        this.reservoirGuide.arrow.setVisible(down);
+
+        const count = `${carried.length}/${carryCapacity}`;
+        const partner = this.isMultiplayer ? `  ·  P2: ${this.remoteCarriedCount}` : '';
+        let message = `Carrying ${count} newt${carryCapacity > 1 ? 's' : ''}`;
+        if (up && down) message = '↑ 1 to Preserve   ↓ 1 to Reservoir';
+        else if (up) message = `↑ Up to the Preserve  ·  ${count}`;
+        else if (down) message = `↓ Down to the Reservoir  ·  ${count}`;
+        this.carryText.setText(message + partner);
+        // On portrait phones the sign can share a row with the directions.
+        const secondRow = this.carryText.y >= 60;
+        const besideSign = secondRow && this.topSignBounds?.top < this.carryText.y + 30;
+        const left = besideSign ? this.topSignBounds.right + 18 : secondRow ? 20 : 110;
+        const right = (secondRow ? this.scale.width : this.quitBtn.x - this.quitBtn.width) - 20;
+        this.carryText.setScale(Math.min(1, Math.max(150, right - left) / this.carryText.width));
+        const half = this.carryText.displayWidth / 2;
+        this.carryText.x = Math.max(left + half, Math.min(this.scale.width / 2, right - half));
+        this.carryText.setColor(up && down ? '#ffffff' : up ? '#78ff9d' : down ? '#61d9ff' : '#00ffff');
+    }
+
     updateHUD() {
         if (this.gameOver) return;
 
@@ -4035,26 +3634,7 @@ class GameScene extends Phaser.Scene {
         const displayScore = this.isMultiplayer ? this.teamScore : this.score;
         this.scoreText.setText(`${displayScore}`);
 
-        // Update carrying display
-        if (this.carryIconGroup) {
-            this.carryIconGroup.clear(true, true);
-            this.carryIconGroup.destroy();
-            this.carryIconGroup = null;
-        }
-        
-        // In multiplayer, show both players' carry status
-        if (this.isMultiplayer) {
-            const p1Count = this.player.carried.length;
-            const p1Max = this.player.carryCapacity;
-            const p2Count = this.remoteCarriedCount || 0;
-            const p2Max = this.remotePlayer ? this.remotePlayer.carryCapacity : 1;
-            this.carryText.setText(`P1: newts x ${p1Count} | P2: newts x ${p2Count}`);
-        } else {
-            const c = this.player.carried.length;
-            const maxCapacity = this.player.carryCapacity;
-            const carryCount = Math.min(c, maxCapacity);
-            this.carryText.setText(`Carrying ${carryCount} of ${maxCapacity} Newt${maxCapacity > 1 ? 's' : ''}`);
-        }
+        this.updateRescueGuide();
 
         // Draw pill background sized to text
         if (this.carryBg) {
@@ -4143,6 +3723,9 @@ class GameScene extends Phaser.Scene {
         }
         this.updateNewts(delta);
         this.checkCollisions();
+        const offset = this.isMultiplayer ? 84 : 73;
+        this.preserveGuide.arrow.setPosition(this.player.x, this.player.y - offset * this.layoutScale);
+        this.reservoirGuide.arrow.setPosition(this.player.x, this.player.y + 56 * this.layoutScale);
         this.updateRain(delta);
     }
 
@@ -4176,7 +3759,7 @@ class GameScene extends Phaser.Scene {
             const mag = Math.sqrt(dx * dx + dy * dy);
             this.player.x += (dx / mag) * this.player.speed * (delta / 1000);
             this.player.y += (dy / mag) * this.player.speed * (delta / 1000);
-            if (dx !== 0) this.player.scaleX = dx > 0 ? 1 : -1;
+            if (dx !== 0) this.player.scaleX = dx > 0 ? this.layoutScale : -this.layoutScale;
             this.walkTime += delta * 0.015;
             this.player.graphics.y = Math.sin(this.walkTime) * 3;
         } else {
@@ -4184,19 +3767,6 @@ class GameScene extends Phaser.Scene {
         }
         this.player.x = Phaser.Math.Clamp(this.player.x, 25, this.scale.width - 25);
         this.player.y = Phaser.Math.Clamp(this.player.y, 25, this.scale.height - 25);
-        this.player.carried.forEach((n, i) => {
-            n.x = this.player.x + (i === 0 ? -22 : 22);
-            n.y = this.player.y - 18;
-        });
-        
-        // Also update remote player's carried newts position
-        if (this.isMultiplayer && this.remotePlayer && this.remotePlayer.carried) {
-            this.remotePlayer.carried.forEach((n, i) => {
-                n.x = this.remotePlayer.x + (i === 0 ? -22 : 22);
-                n.y = this.remotePlayer.y - 18;
-            });
-        }
-        
         if (this.player.invincible) {
             this.player.alpha = (Math.floor(time / 100) % 2 === 0) ? 0.4 : 0.9;
         }
@@ -4367,394 +3937,20 @@ class GameScene extends Phaser.Scene {
 
         const speed = baseSpeed * this.difficulty * dir * speedMultiplier;
 
-        const container = this.add.container(x, y);
-        container.setDepth(30);
-
-        const g = this.add.graphics();
-        // Tesla-inspired paint palette (pearl white, solid black, midnight silver, deep blue, multi-coat red, etc.)
-        const colors = [
-            0xf2f2f2, // Pearl White
-            0x1a1a1a, // Solid Black
-            0x6b7280, // Midnight Silver Metallic
-            0xc5c9ce, // Quicksilver
-            0x1e3a5f, // Deep Blue Metallic
-            0xb91c1c, // Red Multi-Coat
-            0x374151, // Stealth Grey
-            0x0f172a  // Ultra Blue / dark navy
-        ];
-        const mainColor = colors[Phaser.Math.Between(0, colors.length - 1)];
-
-        if (type === 'car') this.draw3DCar(g, mainColor, dir);
-        else if (type === 'truck') this.draw3DTruck(g, mainColor, dir);
-        else if (type === 'motorbike') this.draw3DMotorbike(g, mainColor, dir);
-
-        container.add(g);
-        container.speed = speed;
-        container.type = type;
-        container.carColor = mainColor;
-        container.dir = dir;
-        container.lane = lane;
-        container.carId = 'car_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
-
-        if (type === 'truck') { container.w = 140; container.h = 45; }
-        else if (type === 'motorbike') { container.w = 50; container.h = 20; }
-        else { container.w = 90; container.h = 35; }
-
-        this.cars.add(container);
-    }
-
-    // Soft shade helpers for layered vehicle paint
-    shadeColor(color, amount) {
-        const c = Phaser.Display.Color.ValueToColor(color);
-        if (amount >= 0) return c.lighten(amount).color;
-        return c.darken(Math.abs(amount)).color;
-    }
-
-    drawAlloyWheel(g, x, y, w, h) {
-        // Tire
-        g.fillStyle(0x0a0a0a, 0.95);
-        g.fillRoundedRect(x, y, w, h, 3);
-        // Rim
-        g.fillStyle(0x9ca3af, 0.95);
-        g.fillRoundedRect(x + 2, y + 1.5, w - 4, h - 3, 2);
-        // Hub
-        g.fillStyle(0x374151);
-        g.fillRoundedRect(x + w * 0.35, y + 2, w * 0.3, h - 4, 1);
-        // Spoke highlight
-        g.fillStyle(0xe5e7eb, 0.7);
-        g.fillRect(x + 3, y + h * 0.35, w - 6, 1.2);
-    }
-
-    draw3DCar(g, color, dir) {
-        // Tesla Model 3 / Y inspired top-down EV sedan
-        const dark = this.shadeColor(color, -35);
-        const mid = this.shadeColor(color, -12);
-        const bright = this.shadeColor(color, 22);
-        const glass = 0x0c1a28;
-        const glassReflect = 0x4a90b8;
-        const s = dir; // travel direction (+1 right, -1 left)
-
-        // Soft ground shadow
-        g.fillStyle(0x000000, 0.38);
-        g.fillEllipse(0, 2, 100, 42);
-        g.fillStyle(0x000000, 0.18);
-        g.fillEllipse(0, 10, 88, 28);
-
-        // Alloy wheels (partially under body)
-        this.drawAlloyWheel(g, -34, -26, 18, 7);
-        this.drawAlloyWheel(g, 16, -26, 18, 7);
-        this.drawAlloyWheel(g, -34, 19, 18, 7);
-        this.drawAlloyWheel(g, 16, 19, 18, 7);
-
-        // Lower body / rocker panel depth
-        g.fillStyle(0x111111, 0.9);
-        g.fillRoundedRect(-50, -18, 100, 36, 12);
-
-        // Main body shell — long, smooth Tesla silhouette
-        g.fillStyle(dark);
-        g.fillRoundedRect(-49, -19, 98, 38, 14);
-        g.fillStyle(color);
-        g.fillRoundedRect(-48, -18, 96, 34, 13);
-
-        // Subtle paint highlight along upper edge (sun reflection)
-        g.fillStyle(bright, 0.45);
-        g.fillRoundedRect(-42, -17, 84, 5, 3);
-        // Side shoulder crease
-        g.fillStyle(mid, 0.55);
-        g.fillRect(-40, -8, 80, 1.5);
-        g.fillRect(-40, 6, 80, 1.5);
-
-        // Front bumper taper (aerodynamic nose)
-        const frontX = s === 1 ? 38 : -50;
-        g.fillStyle(dark);
-        g.fillRoundedRect(frontX, -14, 12, 28, 8);
-        g.fillStyle(color);
-        g.fillRoundedRect(frontX + (s === 1 ? 1 : 0), -13, 11, 26, 7);
-
-        // Rear bumper
-        const rearX = s === 1 ? -50 : 38;
-        g.fillStyle(dark);
-        g.fillRoundedRect(rearX, -14, 12, 28, 6);
-
-        // Continuous LED headlight bar (Tesla signature)
-        const headX = s === 1 ? 46 : -49;
-        g.fillStyle(0xffffff, 0.95);
-        g.fillRoundedRect(headX, -11, 4, 22, 2);
-        g.fillStyle(0xa5f3fc, 0.85);
-        g.fillRoundedRect(headX + 0.5, -9, 2.5, 18, 1.5);
-        // Glow
-        g.fillStyle(0x67e8f9, 0.35);
-        g.fillEllipse(headX + 2, 0, 10, 26);
-
-        // Continuous red taillight bar
-        const tailX = s === 1 ? -50 : 46;
-        g.fillStyle(0x7f1d1d);
-        g.fillRoundedRect(tailX, -11, 4, 22, 2);
-        g.fillStyle(0xef4444, 0.95);
-        g.fillRoundedRect(tailX + 0.5, -9, 2.5, 18, 1.5);
-        g.fillStyle(0xfca5a5, 0.4);
-        g.fillEllipse(tailX + 2, 0, 8, 22);
-
-        // Panoramic glass roof (Tesla signature)
-        g.fillStyle(0x050a10, 0.95);
-        g.fillRoundedRect(-18, -13, 42, 26, 7);
-        g.fillStyle(glass, 0.92);
-        g.fillRoundedRect(-16, -11.5, 38, 23, 6);
-        // Glass reflection streak
-        g.fillStyle(glassReflect, 0.35);
-        g.fillRoundedRect(-12, -10, 12, 20, 4);
-        g.fillStyle(0xffffff, 0.12);
-        g.fillRoundedRect(-10, -9, 5, 18, 2);
-
-        // Front windshield
-        const windX = s === 1 ? 20 : -32;
-        g.fillStyle(0x0a1620, 0.95);
-        g.fillRoundedRect(windX, -11, 14, 22, 4);
-        g.fillStyle(glassReflect, 0.28);
-        g.fillRoundedRect(windX + 2, -9, 5, 18, 2);
-
-        // Rear glass
-        const rearGlassX = s === 1 ? -30 : 16;
-        g.fillStyle(0x0a1620, 0.9);
-        g.fillRoundedRect(rearGlassX, -10, 10, 20, 3);
-        g.fillStyle(glassReflect, 0.2);
-        g.fillRoundedRect(rearGlassX + 1, -8, 4, 16, 2);
-
-        // Door seam lines
-        g.lineStyle(1, dark, 0.55);
-        g.lineBetween(-4, -16, -4, 16);
-        g.lineBetween(10, -16, 10, 16);
-
-        // Flush door handles (minimal Tesla style)
-        g.fillStyle(dark, 0.8);
-        g.fillRoundedRect(-2, -15.5, 6, 1.5, 1);
-        g.fillRoundedRect(-2, 14, 6, 1.5, 1);
-        g.fillRoundedRect(12, -15.5, 6, 1.5, 1);
-        g.fillRoundedRect(12, 14, 6, 1.5, 1);
-
-        // Side mirrors
-        g.fillStyle(dark);
-        g.fillRoundedRect(s === 1 ? 22 : -30, -22, 8, 4, 2);
-        g.fillRoundedRect(s === 1 ? 22 : -30, 18, 8, 4, 2);
-        g.fillStyle(0x1e293b);
-        g.fillRoundedRect(s === 1 ? 23 : -29, -21, 5, 2, 1);
-        g.fillRoundedRect(s === 1 ? 23 : -29, 19, 5, 2, 1);
-
-        // Hood center crease
-        g.fillStyle(bright, 0.25);
-        g.fillRect(s === 1 ? 30 : -42, -1, 12, 2);
-
-        // Charge-port hint on rear quarter (subtle)
-        g.fillStyle(0x111827, 0.7);
-        g.fillCircle(s === 1 ? -38 : 38, -14, 2.2);
-        g.fillStyle(0x22c55e, 0.5);
-        g.fillCircle(s === 1 ? -38 : 38, -14, 1.1);
-    }
-
-    draw3DTruck(g, color, dir) {
-        // Modern electric semi (Tesla Semi inspired) + trailer
-        const dark = this.shadeColor(color, -40);
-        const bright = this.shadeColor(color, 18);
-        const s = dir;
-        const cabFront = s === 1 ? 68 : -118;
-        const trailerX = s === 1 ? -55 : -35;
-
-        // Ground shadow
-        g.fillStyle(0x000000, 0.4);
-        g.fillEllipse(s === 1 ? 15 : -15, 4, 155, 48);
-        g.fillStyle(0x000000, 0.2);
-        g.fillEllipse(s === 1 ? 10 : -10, 12, 140, 30);
-
-        // Trailer wheels (dual axles)
-        const trailerWheelsX = s === 1 ? [-35, -5, 25] : [-5, 25, 55];
-        trailerWheelsX.forEach(wx => {
-            this.drawAlloyWheel(g, wx, -30, 20, 9);
-            this.drawAlloyWheel(g, wx, 21, 20, 9);
+        const colors = [0xf2f4ef, 0x37507c, 0xfa634a, 0x25a3ac, 0x427aec, 0xffad32, 0xb63450, 0x91a4b7];
+        const [w, h] = type === 'truck' ? [140, 45] : type === 'motorbike' ? [50, 20] : [90, 35];
+        this.createCarFromData({
+            id: 'car_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8),
+            x, y, speed, type, dir, lane, w, h,
+            color: colors[Phaser.Math.Between(0, colors.length - 1)]
         });
-        // Cab wheels
-        const cabWheelX = s === 1 ? 78 : -98;
-        this.drawAlloyWheel(g, cabWheelX, -28, 20, 9);
-        this.drawAlloyWheel(g, cabWheelX, 19, 20, 9);
-
-        // Trailer body — corrugated modern freight box
-        g.fillStyle(0x1f2937);
-        g.fillRoundedRect(trailerX, -24, 95, 48, 4);
-        g.fillStyle(0xd1d5db);
-        g.fillRoundedRect(trailerX + 1, -23, 93, 44, 3);
-        // Roof highlight
-        g.fillStyle(0xf3f4f6, 0.9);
-        g.fillRoundedRect(trailerX + 3, -22, 89, 8, 2);
-        // Side panel ribs
-        g.fillStyle(0x9ca3af, 0.55);
-        for (let i = 0; i < 7; i++) {
-            const rx = trailerX + 10 + i * 12;
-            g.fillRect(rx, -13, 2, 30);
-        }
-        // Rear doors
-        const doorX = s === 1 ? trailerX : trailerX + 88;
-        g.fillStyle(0x6b7280);
-        g.fillRect(doorX, -20, 6, 38);
-        g.fillStyle(0x4b5563);
-        g.fillRect(doorX + 2.5, -18, 1, 34);
-        // Marker lights along trailer
-        g.fillStyle(0xfbbf24, 0.9);
-        g.fillCircle(trailerX + 8, -22, 2);
-        g.fillCircle(trailerX + 87, -22, 2);
-        g.fillCircle(trailerX + 8, 20, 2);
-        g.fillCircle(trailerX + 87, 20, 2);
-
-        // Fifth-wheel / hitch
-        g.fillStyle(0x374151);
-        g.fillRoundedRect(s === 1 ? 38 : -58, -8, 18, 16, 3);
-
-        // Cab — sleek electric semi cabin
-        g.fillStyle(0x0a0a0a);
-        g.fillRoundedRect(cabFront, -22, 52, 44, 8);
-        g.fillStyle(dark);
-        g.fillRoundedRect(cabFront + 1, -21, 50, 40, 7);
-        g.fillStyle(color);
-        g.fillRoundedRect(cabFront + 2, -20, 48, 36, 7);
-        // Paint highlight
-        g.fillStyle(bright, 0.4);
-        g.fillRoundedRect(cabFront + 6, -19, 40, 5, 2);
-
-        // Wraparound windshield (angular Semi style)
-        const windX = s === 1 ? cabFront + 30 : cabFront + 4;
-        g.fillStyle(0x0c1a28, 0.95);
-        g.fillRoundedRect(windX, -16, 16, 32, 5);
-        g.fillStyle(0x38bdf8, 0.3);
-        g.fillRoundedRect(windX + 2, -13, 6, 26, 3);
-        g.fillStyle(0xffffff, 0.12);
-        g.fillRoundedRect(windX + 3, -11, 3, 12, 1);
-
-        // Side glass
-        g.fillStyle(0x0c1a28, 0.85);
-        g.fillRoundedRect(s === 1 ? cabFront + 12 : cabFront + 22, -18, 14, 4, 1);
-        g.fillRoundedRect(s === 1 ? cabFront + 12 : cabFront + 22, 14, 14, 4, 1);
-
-        // Continuous LED light bar
-        const headX = s === 1 ? cabFront + 48 : cabFront;
-        g.fillStyle(0xffffff, 0.95);
-        g.fillRoundedRect(headX, -14, 4, 28, 2);
-        g.fillStyle(0xa5f3fc, 0.85);
-        g.fillRoundedRect(headX + 0.5, -12, 2.5, 24, 1);
-        g.fillStyle(0x67e8f9, 0.35);
-        g.fillEllipse(headX + 2, 0, 12, 30);
-
-        // Side mirrors (tall truck mirrors)
-        g.fillStyle(dark);
-        g.fillRoundedRect(s === 1 ? cabFront + 28 : cabFront + 12, -28, 6, 8, 1);
-        g.fillRoundedRect(s === 1 ? cabFront + 28 : cabFront + 12, 20, 6, 8, 1);
-        g.fillStyle(0x1e293b);
-        g.fillRect(s === 1 ? cabFront + 29 : cabFront + 13, -26, 3, 5);
-        g.fillRect(s === 1 ? cabFront + 29 : cabFront + 13, 22, 3, 5);
-
-        // Cab door seam
-        g.lineStyle(1, dark, 0.5);
-        g.lineBetween(cabFront + 22, -18, cabFront + 22, 18);
     }
 
-    draw3DMotorbike(g, color, dir) {
-        // Modern electric sport motorcycle, top-down
-        const dark = this.shadeColor(color, -30);
-        const bright = this.shadeColor(color, 20);
-        const s = dir;
-
-        // Shadow
-        g.fillStyle(0x000000, 0.32);
-        g.fillEllipse(0, 4, 58, 22);
-        g.fillStyle(0x000000, 0.15);
-        g.fillEllipse(0, 8, 48, 14);
-
-        // Wheels with detailed rims
-        const frontWx = s === 1 ? 16 : -26;
-        const rearWx = s === 1 ? -26 : 16;
-        // Front tire
-        g.fillStyle(0x0a0a0a);
-        g.fillRoundedRect(frontWx, -5, 12, 10, 4);
-        g.fillStyle(0x6b7280);
-        g.fillRoundedRect(frontWx + 2.5, -3, 7, 6, 2);
-        g.fillStyle(0xd1d5db);
-        g.fillCircle(frontWx + 6, 0, 1.8);
-        // Rear tire (wider)
-        g.fillStyle(0x0a0a0a);
-        g.fillRoundedRect(rearWx, -6, 12, 12, 4);
-        g.fillStyle(0x6b7280);
-        g.fillRoundedRect(rearWx + 2.5, -3.5, 7, 7, 2);
-        g.fillStyle(0xd1d5db);
-        g.fillCircle(rearWx + 6, 0, 1.8);
-
-        // Swingarm / frame rails
-        g.lineStyle(3.5, 0x1f2937, 0.95);
-        g.lineBetween(rearWx + 10, 0, frontWx + 2, 0);
-        g.lineStyle(2, 0x4b5563, 0.8);
-        g.lineBetween(rearWx + 10, -2, 0, -4);
-        g.lineBetween(rearWx + 10, 2, 0, 4);
-
-        // Battery pack / underbody (EV look)
-        g.fillStyle(0x111827);
-        g.fillRoundedRect(-12, -5, 24, 10, 3);
-
-        // Body / fairing
-        g.fillStyle(dark);
-        g.fillEllipse(0, 0, 30, 14);
-        g.fillStyle(color);
-        g.fillEllipse(0, 0, 26, 11);
-        g.fillStyle(bright, 0.4);
-        g.fillEllipse(-2, -2, 14, 4);
-
-        // Seat
-        g.fillStyle(0x1f2937);
-        g.fillRoundedRect(s === 1 ? -16 : 4, -5, 12, 10, 3);
-        g.fillStyle(0x374151);
-        g.fillRoundedRect(s === 1 ? -14 : 6, -3.5, 8, 7, 2);
-
-        // Rider — helmet + jacket + arms
-        g.fillStyle(0x1e293b);
-        g.fillEllipse(s === 1 ? -4 : 4, 0, 14, 12); // torso
-        // Helmet
-        g.fillStyle(0x0f172a);
-        g.fillCircle(s === 1 ? 2 : -2, 0, 7);
-        g.fillStyle(0x334155);
-        g.fillCircle(s === 1 ? 2 : -2, 0, 5.5);
-        // Visor
-        g.fillStyle(0x22d3ee, 0.55);
-        g.fillEllipse(s === 1 ? 4 : -4, 0, 5, 7);
-        g.fillStyle(0xffffff, 0.2);
-        g.fillEllipse(s === 1 ? 3 : -3, -1.5, 2, 3);
-        // Arms to bars
-        g.fillStyle(0x1e293b);
-        g.fillRoundedRect(s === 1 ? 4 : -12, -9, 10, 3.5, 1.5);
-        g.fillRoundedRect(s === 1 ? 4 : -12, 5.5, 10, 3.5, 1.5);
-        // Gloves
-        g.fillStyle(0x0f172a);
-        g.fillCircle(s === 1 ? 14 : -14, -7, 2.5);
-        g.fillCircle(s === 1 ? 14 : -14, 7, 2.5);
-
-        // Handlebars
-        g.lineStyle(2.5, 0x6b7280);
-        g.lineBetween(s === 1 ? 12 : -12, -10, s === 1 ? 12 : -12, 10);
-        g.fillStyle(0x9ca3af);
-        g.fillCircle(s === 1 ? 12 : -12, -10, 2);
-        g.fillCircle(s === 1 ? 12 : -12, 10, 2);
-
-        // Front fairing / LED headlight
-        g.fillStyle(dark);
-        g.fillRoundedRect(s === 1 ? 20 : -28, -6, 8, 12, 3);
-        g.fillStyle(color);
-        g.fillRoundedRect(s === 1 ? 21 : -27, -5, 6, 10, 2);
-        g.fillStyle(0xffffff, 0.95);
-        g.fillCircle(s === 1 ? 26 : -26, 0, 3.5);
-        g.fillStyle(0xa5f3fc, 0.8);
-        g.fillCircle(s === 1 ? 26 : -26, 0, 2.2);
-        g.fillStyle(0x67e8f9, 0.3);
-        g.fillEllipse(s === 1 ? 28 : -28, 0, 10, 12);
-
-        // Tail light
-        g.fillStyle(0xef4444, 0.9);
-        g.fillRoundedRect(s === 1 ? -28 : 22, -3, 4, 6, 1.5);
-        g.fillStyle(0xfca5a5, 0.45);
-        g.fillEllipse(s === 1 ? -26 : 24, 0, 6, 8);
+    createNewt(x, y) {
+        const newt = this.add.image(x, y, 'walking-newt', 0);
+        newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE / 2);
+        newt.stride = Math.random();
+        return newt;
     }
 
     spawnNewt() {
@@ -4762,8 +3958,7 @@ class GameScene extends Phaser.Scene {
         const fromTop = Math.random() < 0.5;
         const x = Phaser.Math.Between(60, this.scale.width - 60);
         const y = fromTop ? this.topSafe - 25 : this.botSafe + 25;
-        const newt = this.add.image(x, y, 'newt');
-        newt.setDisplaySize(GAME_CONFIG.NEWT_SIZE, GAME_CONFIG.NEWT_SIZE);
+        const newt = this.createNewt(x, y);
         newt.setDepth(25);
         newt.dir = fromTop ? 1 : -1;
         newt.dest = fromTop ? 'LAKE' : 'FOREST';
@@ -4777,28 +3972,26 @@ class GameScene extends Phaser.Scene {
     updateNewts(delta) {
         this.newts.getChildren().forEach(newt => {
             if (!newt.isCarried) {
-                newt.y += newt.dir * GAME_CONFIG.NEWT_SPEED * (delta / 1000);
-                if (!this.isCompact) {
-                    newt.rotation = (newt.dir === 1 ? Math.PI / 2 : -Math.PI / 2) + Math.sin(this.time.now * 0.01) * 0.15;
-                } else {
-                    newt.rotation = newt.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
-                }
+                const distance = GAME_CONFIG.NEWT_SPEED * delta / 1000;
+                newt.y += newt.dir * distance;
+                newt.stride = (newt.stride + distance / NEWT_STRIDE) % 1;
+                newt.setFrame(Math.floor(newt.stride * NEWT_FRAMES));
+                newt.rotation = newt.dir * Math.PI / 2;
                 if ((newt.dir === 1 && newt.y > this.botSafe + 30) || (newt.dir === -1 && newt.y < this.topSafe - 30)) { newt.destroy(); }
-            } else if (!this.isMultiplayer || newt.carriedBy === playerId) {
-                const idx = this.player.carried.indexOf(newt);
+            } else {
+                const carrier = this.isMultiplayer && newt.carriedBy !== playerId ? this.remotePlayer : this.player;
+                const idx = carrier ? carrier.carried.indexOf(newt) : -1;
                 if (idx === -1) {
                     newt.isCarried = false;
                     newt.carriedBy = null;
                     return;
                 }
-                newt.x = this.player.x + (idx === 0 ? -25 : 25);
-                newt.y = this.player.y - 15;
+                // Rest on the gloves, clear of the face.
+                newt.x = carrier.x + (idx === 0 ? -25 : 25) * this.layoutScale;
+                newt.y = carrier.y + (carrier.graphics.y + 2) * this.layoutScale;
                 newt.setDepth(55);
-                if (!this.isCompact) {
-                    newt.rotation = Math.sin(this.time.now * 0.008) * 0.2;
-                } else {
-                    newt.rotation = 0;
-                }
+                newt.setFrame('rest');
+                newt.rotation = idx === 0 ? Math.PI : 0;
             }
         });
         
@@ -4846,53 +4039,49 @@ class GameScene extends Phaser.Scene {
                 }
             }
         });
-        if (this.player.carried.length > 0) {
-            const inForest = this.player.y < this.topSafe;
-            const inLake = this.player.y > this.botSafe;
-            if (inForest || inLake) {
-                this.player.carried.forEach(newt => {
-                    const correct = (newt.dest === 'FOREST' && inForest) || (newt.dest === 'LAKE' && inLake);
-                    if (correct) {
-                        this.streak++;
-                        if (this.streak > this.maxStreak) this.maxStreak = this.streak;
-                        
-                        if (this.isMultiplayer) {
-                            if (isHost) {
-                                this.teamScore += 100;
-                                this.saved++;
-                            }
-                        } else {
-                            this.score += 100;
-                            this.saved++;
-                        }
-                        
-                        if (this.cache.audio.exists('sfx_saved')) this.sound.play('sfx_saved', { volume: 0.6 });
-                        
-                        if (navigator.vibrate) navigator.vibrate(30);
-                        
-                        this.createSuccessEffect(newt.x, newt.y);
-                        this.checkAchievements();
-                        this.updateDifficulty();
-                        
-                        if (this.isMultiplayer) {
-                            this.sendMultiplayerMessage('newt_save', {
-                                playerId: playerId,
-                                newtId: newt.newtId,
-                                correct: true,
-                                x: newt.x,
-                                y: newt.y
-                            });
-                        }
-                    }
-                    newt.destroy();
-                });
-                this.player.carried = [];
-                this.updateHUD();
+        const side = this.safeSide(this.player.y);
+        if (!side || !this.player.carried.some(newt => newt.dest === side)) return;
+
+        // The host checks the guest's position. Send the crossing before the save,
+        // even when it falls between two movement updates.
+        if (this.isMultiplayer && !isHost) this.broadcastPlayerState(true);
+        this.player.carried = this.player.carried.filter(newt => {
+            if (newt.dest !== side) return true;
+
+            this.streak++;
+            this.maxStreak = Math.max(this.maxStreak, this.streak);
+            if (!this.isMultiplayer || isHost) {
+                if (this.isMultiplayer) this.teamScore += 100;
+                else this.score += 100;
+                this.saved++;
             }
-        }
+
+            if (this.cache.audio.exists('sfx_saved')) this.sound.play('sfx_saved', { volume: 0.6 });
+            if (navigator.vibrate) navigator.vibrate(30);
+            this.createSuccessEffect(newt.x, newt.y);
+            this.checkAchievements();
+            this.updateDifficulty();
+
+            if (this.isMultiplayer) {
+                this.sendMultiplayerMessage('newt_save', {
+                    playerId,
+                    newtId: newt.newtId,
+                    correct: true,
+                    x: newt.x,
+                    y: newt.y
+                });
+            }
+            newt.destroy();
+            return false;
+        });
+        this.updateHUD();
     }
 
-
+    safeSide(y) {
+        if (y < this.topSafe) return 'FOREST';
+        if (y > this.botSafe) return 'LAKE';
+        return null;
+    }
 
     hitPlayer() {
         this.applyHitEffects(true);
@@ -5143,31 +4332,14 @@ class GameScene extends Phaser.Scene {
             });
         }
 
-        // Quick flash on player
-        const flash = this.add.circle(this.player.x, this.player.y, 50, 0x00ffff, 0.3).setDepth(49);
+        // Flash at the pickup, including when a partner collects it.
+        const flash = this.add.circle(x, y, 50, 0x00ffff, 0.3).setDepth(49);
         this.tweens.add({
             targets: flash,
             scale: 1.5,
             alpha: 0,
             duration: 300,
             onComplete: () => flash.destroy()
-        });
-
-        // "PICKED UP!" mini text
-        const pickupText = this.add.text(x, y - 20, 'PICKED UP!', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: '16px',
-            color: '#00ffff',
-            stroke: '#000000',
-            strokeThickness: 2
-        }).setOrigin(0.5).setDepth(100);
-
-        this.tweens.add({
-            targets: pickupText,
-            y: y - 50,
-            alpha: 0,
-            duration: 600,
-            onComplete: () => pickupText.destroy()
         });
     }
 
@@ -5693,17 +4865,17 @@ class CharacterSelectScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         // Character preview area - responsive positioning
-        const charY = height * (isMobile ? 0.42 : 0.45);
+        const short = height < 410;
+        const charY = height * (short ? 0.40 : isMobile ? 0.42 : 0.45);
         const charSpacing = isMobile ? 70 : (isCompact ? 100 : 140);
-        const charScale = isMobile ? 1.5 : (isCompact ? 1.8 : 2.2);
+        const charScale = short ? height / 245 : isMobile ? 1.5 : (isCompact ? 1.8 : 2.2);
         const boxWidth = isMobile ? 100 : (isCompact ? 120 : 150);
-        const boxHeight = isMobile ? 135 : (isCompact ? 160 : 200);
+        const boxHeight = short ? height * 0.37 : isMobile ? 135 : (isCompact ? 160 : 200);
 
         // Male character preview
         const maleX = width / 2 - charSpacing;
         const maleContainer = this.add.container(maleX, charY);
-        const maleGraphics = this.add.graphics();
-        this.drawMaleCharacter(maleGraphics);
+        const maleGraphics = createVolunteer(this, 'male', false, true);
         maleContainer.add(maleGraphics);
         maleGraphics.y = 8;
         maleContainer.setScale(charScale);
@@ -5713,9 +4885,11 @@ class CharacterSelectScene extends Phaser.Scene {
             .setStrokeStyle(3, 0x00ffff, 1)
             .setInteractive({ useHandCursor: true });
 
+        this.children.bringToTop(maleContainer);
+
         // Male label
         const labelSize = isMobile ? '14px' : (isCompact ? '16px' : '20px');
-        const labelOffset = isMobile ? 80 : (isCompact ? 95 : 120);
+        const labelOffset = boxHeight / 2 + (isCompact ? 16 : 20);
         this.add.text(maleX, charY + labelOffset, 'VOLUNTEER A', {
             fontFamily: 'Fredoka, sans-serif',
             fontSize: labelSize,
@@ -5726,7 +4900,7 @@ class CharacterSelectScene extends Phaser.Scene {
 
         // Male stats
         const statsSize = isMobile ? '11px' : (isCompact ? '12px' : '14px');
-        const statsOffset = isMobile ? 98 : (isCompact ? 115 : 143);
+        const statsOffset = labelOffset + (isMobile ? 18 : isCompact ? 20 : 23);
         const statsStyle = {
             fontFamily: 'Outfit, sans-serif',
             fontSize: statsSize,
@@ -5771,8 +4945,7 @@ class CharacterSelectScene extends Phaser.Scene {
         // Female character preview
         const femaleX = width / 2 + charSpacing;
         const femaleContainer = this.add.container(femaleX, charY);
-        const femaleGraphics = this.add.graphics();
-        this.drawFemaleCharacter(femaleGraphics);
+        const femaleGraphics = createVolunteer(this, 'female', false, true);
         femaleContainer.add(femaleGraphics);
         femaleGraphics.y = 8;
         femaleContainer.setScale(charScale);
@@ -5781,6 +4954,8 @@ class CharacterSelectScene extends Phaser.Scene {
         const femaleBox = this.add.rectangle(femaleX, charY, boxWidth, boxHeight, 0x000000, 0.3)
             .setStrokeStyle(3, 0xff00ff, 1)
             .setInteractive({ useHandCursor: true });
+
+        this.children.bringToTop(femaleContainer);
 
         // Female label
         this.add.text(femaleX, charY + labelOffset, 'VOLUNTEER B', {
@@ -5818,10 +4993,8 @@ class CharacterSelectScene extends Phaser.Scene {
             femaleBox.setStrokeStyle(selected === 'female' ? 4 : 2, 0xff00ff, selected === 'female' ? 1 : 0.5);
 
             // Update facial expressions
-            maleGraphics.clear();
-            this.drawMaleCharacter(maleGraphics, selected === 'male' ? 'smiley' : 'frowny');
-            femaleGraphics.clear();
-            this.drawFemaleCharacter(femaleGraphics, selected === 'female' ? 'smiley' : 'frowny');
+            maleGraphics.setTexture(volunteerTexture(this, 'male', false, selected === 'male', true));
+            femaleGraphics.setTexture(volunteerTexture(this, 'female', false, selected === 'female', true));
         };
 
         // Initial selection
@@ -5843,8 +5016,8 @@ class CharacterSelectScene extends Phaser.Scene {
         });
 
         // Tap instruction for mobile
-        if (isMobile) {
-            this.add.text(width / 2, charY + labelOffset + 35, 'Tap to select', {
+        if (isMobile && !short) {
+            this.add.text(width / 2, charY + statsOffset + 25, 'Tap to select', {
                 fontFamily: 'Outfit, sans-serif',
                 fontSize: '12px',
                 color: '#888888'
@@ -5852,9 +5025,9 @@ class CharacterSelectScene extends Phaser.Scene {
         }
 
         // Start button - responsive
-        const btnSize = isMobile ? '22px' : (isCompact ? '26px' : '32px');
+        const btnSize = isMobile || short ? '22px' : (isCompact ? '26px' : '32px');
         const btnPadding = isMobile ? { left: 24, right: 24, top: 10, bottom: 10 } : { left: 30, right: 30, top: 12, bottom: 12 };
-        const startBtn = this.add.text(width / 2, height * (isMobile ? 0.82 : 0.85), 'START GAME', {
+        const startBtn = this.add.text(width / 2, height * (short ? 0.87 : isMobile ? 0.82 : 0.85), 'START GAME', {
             fontFamily: 'Fredoka, sans-serif',
             fontSize: btnSize,
             color: '#000000',
@@ -5931,13 +5104,6 @@ class CharacterSelectScene extends Phaser.Scene {
         this.cameras.main.fadeIn(300);
     }
 
-    drawMaleCharacter(g, expression = 'frowny') {
-        drawMalePlayerGlobal(g, false, expression);
-    }
-
-    drawFemaleCharacter(g, expression = 'frowny') {
-        drawFemalePlayerGlobal(g, false, expression);
-    }
 }
 
 const config = {
