@@ -1,0 +1,225 @@
+/* Render the facts as normal text above Phaser and the tutorial video. */
+#newt-facts {
+    --gutter: clamp(18px, 5vw, 32px);
+    --mint: #72f3be;
+    --rule: #284351;
+    width: min(580px, 94vw);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    color: #f6fbff;
+    background: #0b202e;
+    border: 1px solid #426171;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 22px 70px #0009;
+    font: 400 18px/1.5 'Outfit', system-ui, sans-serif;
+}
+
+#newt-facts::backdrop {
+    background: rgba(1, 9, 18, 0.82);
+    backdrop-filter: blur(6px);
+}
+
+#newt-facts form {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    /* Keep the controls in the same place when the number of lines changes. */
+    height: 540px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+}
+
+#newt-facts header {
+    position: relative;
+    padding: 23px var(--gutter) 25px;
+    background: #103541 url('./fact-habitat.svg') right bottom / auto 100% no-repeat;
+    border-bottom: 1px solid var(--rule);
+}
+
+#newt-facts a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #b7e9de;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#newt-facts a:hover { text-decoration: underline; }
+#newt-facts a i:last-child { font-size: 10px; }
+
+#newt-facts h2 {
+    font: 600 clamp(25px, 5vw, 36px)/1.15 'Fredoka', system-ui, sans-serif;
+    margin-top: 3px;
+}
+
+#newt-facts h2 span { color: #ffd470; }
+
+#newt-facts article {
+    display: flex;
+    flex-direction: column;
+    padding: 24px var(--gutter);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    scrollbar-color: #629996 transparent;
+    scrollbar-width: thin;
+}
+
+#newt-facts [data-field="category"] {
+    color: var(--mint);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+#newt-facts h3 {
+    font-size: clamp(23px, 4vw, 30px);
+    font-weight: 700;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    margin: 6px 0 12px;
+}
+
+#newt-facts [data-field="fact"] { color: #deebf4; text-wrap: pretty; }
+
+#newt-facts .fact-stat {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    padding: 12px 16px;
+    color: #d7fff0;
+    background: #123c40;
+    border-radius: 10px;
+    line-height: 1.35;
+    font-weight: 600;
+}
+
+#newt-facts .fact-stat i { color: #ffd470; }
+
+#newt-facts .fact-source {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    color: #afc7d4;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+#newt-facts .fact-source strong {
+    flex: none;
+    color: #dceaf2;
+    font-weight: 600;
+}
+
+#newt-facts footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px var(--gutter) 20px;
+    border-top: 1px solid var(--rule);
+}
+
+#newt-facts .fact-count {
+    margin-right: auto;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    color: #bcd4e0;
+}
+
+#newt-facts button {
+    min-height: 46px;
+    padding: 0 20px;
+    background: transparent;
+    color: inherit;
+    border: 1px solid #577280;
+    border-radius: 12px;
+    font: 600 17px 'Outfit', system-ui, sans-serif;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#newt-facts .fact-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--mint);
+    color: #062b29;
+    border-color: transparent;
+}
+
+#newt-facts .fact-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    background: #071923bd;
+    border-color: #ffffff38;
+    border-radius: 50%;
+    font-size: 20px;
+}
+
+#newt-facts button:hover { background: #214356; }
+#newt-facts .fact-next:hover { background: #a1ffda; }
+#newt-facts :focus-visible { outline: 2px solid #ffda80; outline-offset: 3px; }
+#newt-facts article:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 520px) {
+    #newt-facts { font-size: 16px; }
+    #newt-facts form { height: 500px; }
+    #newt-facts header { padding-block: 16px; background-size: auto 85%; }
+    #newt-facts article { padding-block: 18px; }
+    #newt-facts .fact-stat { padding: 10px 12px; margin: 14px 0; }
+    #newt-facts footer { gap: 8px; padding-block: 12px; }
+    #newt-facts button { padding-inline: 12px; font-size: 16px; }
+    #newt-facts .fact-next { gap: 8px; }
+    #newt-facts .fact-count { font-size: 14px; }
+}
+
+@media (max-width: 360px) {
+    #newt-facts { --gutter: 14px; line-height: 1.4; }
+    #newt-facts header { padding-block: 12px; background-size: auto 78%; }
+    #newt-facts h2 { font-size: 23px; }
+    #newt-facts article { padding-block: 12px; }
+    #newt-facts .fact-stat { padding: 8px 10px; margin: 10px 0; }
+}
+
+@media (max-height: 480px) {
+    #newt-facts { width: min(720px, 96vw); font-size: 16px; line-height: 1.4; border-radius: 16px; }
+    #newt-facts form { height: 330px; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+    #newt-facts header {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding-block: 12px;
+        background: linear-gradient(to left, #103541 44px, transparent 62px),
+            #103541 url('./fact-habitat.svg') right 43px bottom / auto 100% no-repeat;
+    }
+    #newt-facts header a { order: 1; }
+    #newt-facts h2 { font-size: 23px; margin: 0; }
+    #newt-facts .fact-close { top: 3px; }
+    #newt-facts h3 { font-size: 22px; margin: 2px 0 6px; }
+    #newt-facts article { padding-block: 12px; }
+    #newt-facts .fact-stat { margin: 8px 0; padding: 6px 12px; }
+    #newt-facts footer { padding-block: 8px; }
+    #newt-facts button { min-height: 44px; }
+}
+
+@media (max-height: 335px) {
+    #newt-facts article { padding-block: 7px; }
+    #newt-facts .fact-stat { margin: 5px 0; padding-block: 4px; }
+    #newt-facts footer { padding-block: 6px; }
+}
+
+@media (max-height: 480px) and (max-width: 530px) {
+    #newt-facts header { background: #103541; padding-block: 6px; display: block; }
+    #newt-facts header a { font-size: 12px; }
+    #newt-facts h2 { font-size: 20px; }
+}

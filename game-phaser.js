@@ -631,203 +631,48 @@ function getRandomNewtFact() {
 }
 
 function showNewtFactModal(scene, customFactIndex = null, onClose = null) {
-    if (scene._factModalContainer) {
-        scene._factModalContainer.destroy();
-        scene._factModalContainer = null;
+    const dialog = document.getElementById('newt-facts');
+    if (dialog.open) return dialog;
+
+    const facts = ALMA_BRIDGE_FACTS;
+    let index = Number.isInteger(customFactIndex) && facts[customFactIndex]
+        ? customFactIndex : Math.floor(Math.random() * facts.length);
+    const article = dialog.querySelector('article');
+    const next = dialog.querySelector('.fact-next');
+
+    function renderFact() {
+        const fact = facts[index];
+        for (const field of article.querySelectorAll('[data-field]')) {
+            field.textContent = fact[field.dataset.field];
+        }
+        dialog.querySelector('.fact-count').textContent = `${index + 1} of ${facts.length}`;
+        article.scrollTop = 0;
     }
 
-    const { width, height } = scene.scale;
-    const isCompact = isCompactViewport(width, height);
-    const isMobile = width < 500;
+    next.onclick = () => {
+        index = (index + 1) % facts.length;
+        renderFact();
+    };
 
-    let factIndex = (typeof customFactIndex === 'number' && customFactIndex >= 0 && customFactIndex < ALMA_BRIDGE_FACTS.length)
-        ? customFactIndex
-        : Math.floor(Math.random() * ALMA_BRIDGE_FACTS.length);
-
-    const container = scene.add.container(0, 0).setDepth(600);
-    scene._factModalContainer = container;
-
-    // Dark dim background backdrop
-    const backdrop = scene.add.rectangle(0, 0, width, height, 0x000000, 0.88)
-        .setOrigin(0)
-        .setInteractive(); // Blocks input underneath
-    container.add(backdrop);
-
-    const modalWidth = Math.min(width * 0.90, isMobile ? 320 : (isCompact ? 380 : 450));
-    const modalHeight = isMobile ? 370 : (isCompact ? 390 : 420);
-    const modalX = width / 2;
-    const modalY = height / 2;
-
-    const modalBg = scene.add.graphics();
-    container.add(modalBg);
-
-    const modalElements = [];
-    function renderFactContent(idx) {
-        // Clear previous dynamic elements
-        modalElements.forEach(el => el.destroy());
-        modalElements.length = 0;
-
-        const currentFact = ALMA_BRIDGE_FACTS[idx];
-
-        // Draw modal background
-        modalBg.clear();
-        modalBg.fillStyle(0x071b26, 0.98);
-        modalBg.fillRoundedRect(modalX - modalWidth / 2, modalY - modalHeight / 2, modalWidth, modalHeight, 14);
-        modalBg.lineStyle(3, 0x00ff88, 1);
-        modalBg.strokeRoundedRect(modalX - modalWidth / 2, modalY - modalHeight / 2, modalWidth, modalHeight, 14);
-
-        // Header icon & badge
-        const headerIcon = scene.add.graphics();
-        Icons.drawBulb(headerIcon, modalX - (isMobile ? 85 : 105), modalY - modalHeight / 2 + (isMobile ? 24 : 28), isMobile ? 18 : 22, 0xffcc00);
-        modalElements.push(headerIcon);
-
-        const headerTitle = scene.add.text(modalX + (isMobile ? 10 : 12), modalY - modalHeight / 2 + (isMobile ? 24 : 28), 'ALMA BRIDGE FACTS', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: isMobile ? '16px' : (isCompact ? '18px' : '21px'),
-            color: '#ffcc00',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        modalElements.push(headerTitle);
-
-        // Category Tag Pill
-        const tagText = scene.add.text(modalX + (isMobile ? 7 : 9), modalY - modalHeight / 2 + (isMobile ? 54 : 60), currentFact.category.toUpperCase(), {
-            fontFamily: 'Outfit, sans-serif',
-            fontSize: isMobile ? '10px' : '11px',
-            color: '#00ffff',
-            backgroundColor: 'rgba(0, 255, 255, 0.12)',
-            padding: { left: 18, right: 8, top: 3, bottom: 3 }
-        }).setOrigin(0.5);
-        modalElements.push(tagText);
-
-        const tagIcon = scene.add.graphics();
-        Icons.drawPin(tagIcon, tagText.x - tagText.width / 2 + (isMobile ? 7 : 8), tagText.y, isMobile ? 12 : 14, 0x00ffff);
-        modalElements.push(tagIcon);
-
-        // Fact Title
-        const titleText = scene.add.text(modalX, modalY - modalHeight / 2 + (isMobile ? 88 : 96), currentFact.title, {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: isMobile ? '16px' : (isCompact ? '18px' : '20px'),
-            color: '#ffffff',
-            align: 'center',
-            wordWrap: { width: modalWidth - (isMobile ? 36 : 48) }
-        }).setOrigin(0.5);
-        modalElements.push(titleText);
-
-        // Stat highlight card
-        const statCardY = modalY - modalHeight / 2 + (isMobile ? 134 : 146);
-        const statCardH = isMobile ? 32 : 36;
-        const statCard = scene.add.graphics();
-        statCard.fillStyle(0x0a2d33, 0.8);
-        statCard.fillRoundedRect(modalX - (modalWidth - 40) / 2, statCardY - statCardH / 2, modalWidth - 40, statCardH, 8);
-        statCard.lineStyle(1.5, 0x00ccff, 0.7);
-        statCard.strokeRoundedRect(modalX - (modalWidth - 40) / 2, statCardY - statCardH / 2, modalWidth - 40, statCardH, 8);
-        modalElements.push(statCard);
-
-        const statText = scene.add.text(modalX + 8, statCardY, currentFact.stat, {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: isMobile ? '12px' : '13px',
-            color: '#00ff88',
-            align: 'center'
-        }).setOrigin(0.5);
-        modalElements.push(statText);
-
-        const statIcon = scene.add.graphics();
-        Icons.drawBolt(statIcon, statText.x - statText.width / 2 - 10, statCardY, isMobile ? 14 : 16, 0x00ff88);
-        modalElements.push(statIcon);
-
-        // Detailed Fact Narrative
-        const narrativeY = modalY - modalHeight / 2 + (isMobile ? 210 : 225);
-        const narrativeText = scene.add.text(modalX, narrativeY, currentFact.fact, {
-            fontFamily: 'Outfit, sans-serif',
-            fontSize: isMobile ? '12px' : (isCompact ? '13px' : '14px'),
-            color: '#ddf5ee',
-            align: 'center',
-            lineSpacing: isMobile ? 3 : 5,
-            wordWrap: { width: modalWidth - (isMobile ? 36 : 44) }
-        }).setOrigin(0.5);
-        modalElements.push(narrativeText);
-
-        // Source Attribution Link
-        const sourceY = modalY + modalHeight / 2 - (isMobile ? 76 : 82);
-        const sourceText = scene.add.text(modalX, sourceY, `Source: ${currentFact.source}`, {
-            fontFamily: 'Outfit, sans-serif',
-            fontSize: isMobile ? '10px' : '11px',
-            color: '#88bb99',
-            fontStyle: 'italic'
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        sourceText.on('pointerdown', () => window.open('https://bioblitz.club/newts', '_blank'));
-        modalElements.push(sourceText);
-
-        // Action Buttons: "Next Fact ❯" and "Close"
-        const btnY = modalY + modalHeight / 2 - (isMobile ? 32 : 36);
-        const btnWidth = isMobile ? 105 : 125;
-        const btnHeight = isMobile ? 36 : 40;
-        const btnGap = isMobile ? 55 : 68;
-
-        // Next Fact Button
-        const nextBg = scene.add.rectangle(modalX - btnGap, btnY, btnWidth, btnHeight, 0x113a22, 0.95)
-            .setStrokeStyle(2, 0x00ff88, 1)
-            .setInteractive({ useHandCursor: true });
-        modalElements.push(nextBg);
-
-        const nextText = scene.add.text(modalX - btnGap, btnY, 'NEXT FACT ❯', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: isMobile ? '12px' : '13px',
-            color: '#00ff88'
-        }).setOrigin(0.5);
-        modalElements.push(nextText);
-
-        nextBg.on('pointerover', () => nextBg.setFillStyle(0x195230, 1));
-        nextBg.on('pointerout', () => nextBg.setFillStyle(0x113a22, 0.95));
-        nextBg.on('pointerdown', () => {
-            factIndex = (factIndex + 1) % ALMA_BRIDGE_FACTS.length;
-            renderFactContent(factIndex);
-        });
-
-        // Close Button
-        const closeBg = scene.add.rectangle(modalX + btnGap, btnY, btnWidth, btnHeight, 0x222222, 0.95)
-            .setStrokeStyle(2, 0x888888, 1)
-            .setInteractive({ useHandCursor: true });
-        modalElements.push(closeBg);
-
-        const closeText = scene.add.text(modalX + btnGap, btnY, 'GOT IT! ✕', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: isMobile ? '12px' : '13px',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-        modalElements.push(closeText);
-
-        const closeModal = () => {
-            modalElements.forEach(el => el.destroy());
-            container.destroy();
-            scene._factModalContainer = null;
-            if (typeof onClose === 'function') onClose();
-        };
-
-        closeBg.on('pointerover', () => closeBg.setFillStyle(0x333333, 1));
-        closeBg.on('pointerout', () => closeBg.setFillStyle(0x222222, 0.95));
-        closeBg.on('pointerdown', closeModal);
-
-        // Corner Close X
-        const cornerX = scene.add.text(modalX + modalWidth / 2 - 18, modalY - modalHeight / 2 + 18, '✕', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: '16px',
-            color: '#888888'
-        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-        cornerX.on('pointerdown', closeModal);
-        cornerX.on('pointerover', () => cornerX.setColor('#ffffff'));
-        cornerX.on('pointerout', () => cornerX.setColor('#888888'));
-        modalElements.push(cornerX);
-
-        // Keep all modal content inside the modal container so it renders
-        // above the dim backdrop (depth 600) instead of hidden beneath it.
-        modalElements.forEach(el => container.add(el));
+    // Phaser also listens on window, outside the dialog's native focus trap.
+    const inputEnabled = scene.input.enabled;
+    scene.input.enabled = false;
+    dialog.onkeydown = dialog.onkeyup = event => event.stopPropagation();
+    function cleanup() {
+        scene.events.off('shutdown', cleanup);
+        dialog.removeEventListener('close', cleanup);
+        scene.input.enabled = inputEnabled;
+        next.onclick = null;
+        if (dialog.open) dialog.close();
+        if (typeof onClose === 'function') onClose();
     }
+    scene.events.once('shutdown', cleanup);
+    dialog.addEventListener('close', cleanup);
 
-    renderFactContent(factIndex);
-    return container;
+    renderFact();
+    dialog.showModal();
+    return dialog;
 }
-
 
 // Character-specific stats
 const CHARACTER_STATS = {
@@ -4558,7 +4403,7 @@ class GameScene extends Phaser.Scene {
             factCardText.setColor('#aaffdd');
         });
         factCardHit.on('pointerdown', () => {
-            showNewtFactModal(this);
+            showNewtFactModal(this, ALMA_BRIDGE_FACTS.indexOf(factData));
         });
 
         // --- VOLUNTEER LINK ---

@@ -11,6 +11,7 @@
     <!-- Local fonts: fully offline-capable. Falls back to system sans-serif if missing. -->
     <link rel="stylesheet" href="./vendor/fonts.css">
     <link rel="stylesheet" href="./vendor/font-awesome.min.css">
+    <link rel="stylesheet" href="./assets/facts.css">
     <style>
         * {
             margin: 0;
@@ -50,6 +51,40 @@
 <body>
     <!-- Game Container -->
     <div id="game-container"></div>
+
+    <dialog id="newt-facts" aria-labelledby="facts-heading">
+        <form method="dialog">
+            <header>
+                <a href="https://bioblitz.club/newts" target="_blank" rel="noopener noreferrer"
+                    aria-label="Alma Bridge Road – visit Newt Patrol (opens in a new tab)">
+                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                    Alma Bridge Road
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+                <h2 id="facts-heading">Did you know<span>?</span></h2>
+                <button class="fact-close" aria-label="Close facts">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <article aria-live="polite" aria-atomic="true" tabindex="0" aria-labelledby="fact-title">
+                <p data-field="category"></p>
+                <h3 id="fact-title" data-field="title"></h3>
+                <p data-field="fact"></p>
+                <p class="fact-stat">
+                    <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                    <span data-field="stat"></span>
+                </p>
+                <p class="fact-source"><strong>Source</strong> <span data-field="source"></span></p>
+            </article>
+            <footer>
+                <span class="fact-count"></span>
+                <button class="fact-done">Got it</button>
+                <button class="fact-next" type="button" autofocus>
+                    Next fact <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </footer>
+        </form>
+    </dialog>
 
     <!-- Phaser.js Game Engine (vendored for offline APK support) -->
     <script src="./vendor/phaser.min.js"></script>

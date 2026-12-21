@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import vm from 'node:vm';
 
 const gameSource = readFileSync(new URL('../game-phaser.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 function assertSourceMatches(source, pattern, label) {
     assert.ok(pattern.test(source), label);
@@ -24,13 +27,49 @@ test('Alma Bridge Road facts dataset and interactive modal are properly defined'
     assertSourceMatches(gameSource, /Icons\.drawBulb\(/, 'drawBulb icon method should exist');
 
     // Verify GameScene game over integration
-    assertSourceMatches(gameSource, /showNewtFactModal\(this\)/, 'showNewtFactModal should be called from GameScene');
+    assertSourceMatches(gameSource, /showNewtFactModal\(this, ALMA_BRIDGE_FACTS\.indexOf\(factData\)\)/, 'game over should open the fact shown on the card');
     assertSourceMatches(gameSource, /DID YOU KNOW\?/, 'Game over screen should display Did You Know fact card');
 
     // Verify SplashScene and ModeSelectScene fact button triggers
     assertSourceMatches(gameSource, /SplashScene[\s\S]*showNewtFactModal\(this\)/, 'SplashScene should have fact modal trigger');
     assertSourceMatches(gameSource, /ModeSelectScene[\s\S]*showNewtFactModal\(this\)/, 'ModeSelectScene should have fact modal trigger');
 
-    // Modal content must live inside the modal container so it renders above the backdrop
-    assertSourceMatches(gameSource, /modalElements\.forEach\(el => container\.add\(el\)\)/, 'modal content should be added to the modal container');
+    assertSourceMatches(html, /<dialog id="newt-facts" aria-labelledby="facts-heading">/, 'facts should use a labelled native dialog');
+    assertSourceMatches(html, /<form method="dialog">/, 'close buttons should dismiss the dialog');
+});
+
+test('facts wrap around, reset reading position and release game input on close or shutdown', () => {
+    const fields = [...html.matchAll(/data-field="(\w+)"/g)].map(([, field]) => ({ dataset: { field } }));
+    const article = { querySelectorAll: () => fields };
+    const next = {};
+    const count = {};
+    const dialog = Object.assign(new EventTarget(), {
+        querySelector: selector => ({ article, '.fact-next': next, '.fact-count': count })[selector],
+        showModal() { this.open = true; },
+        close() { this.open = false; this.dispatchEvent(new Event('close')); }
+    });
+    const scene = { events: new EventEmitter(), input: { enabled: true } };
+    const source = gameSource.slice(gameSource.indexOf('const ALMA_BRIDGE_FACTS'), gameSource.indexOf('// Character-specific stats'));
+    const { showNewtFactModal, facts } = vm.runInNewContext(source + '\n({ showNewtFactModal, facts: ALMA_BRIDGE_FACTS })', {
+        document: { getElementById: () => dialog }
+    });
+    let closed = 0;
+    showNewtFactModal(scene, facts.length - 1, () => closed++);
+    assert.equal(scene.input.enabled, false);
+    assert.equal(fields.find(el => el.dataset.field === 'title').textContent, facts.at(-1).title);
+    article.scrollTop = 40;
+    next.onclick();
+    assert.equal(article.scrollTop, 0);
+    assert.equal(count.textContent, `1 of ${facts.length}`);
+    assert.deepEqual(Object.fromEntries(fields.map(el => [el.dataset.field, el.textContent])), { ...facts[0] });
+    dialog.close();
+    assert.equal(scene.input.enabled, true);
+    assert.equal(scene.events.listenerCount('shutdown'), 0);
+
+    scene.input.enabled = false;
+    showNewtFactModal(scene, 0, () => closed++);
+    scene.events.emit('shutdown');
+    assert.equal(dialog.open, false);
+    assert.equal(scene.input.enabled, false);
+    assert.equal(closed, 2);
 });
