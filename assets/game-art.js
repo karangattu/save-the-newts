@@ -67,109 +67,122 @@ function volunteerTexture(scene, character, isPlayer2, smiling, preview = false)
 
 function drawVolunteer(ctx, character, isPlayer2, smiling) {
     const female = character === 'female';
-    const ink = '#101829';
-    const hair = female ? (isPlayer2 ? '#832f22' : '#432131') : '#38222a';
-    const hairLight = female ? (isPlayer2 ? '#d56736' : '#90443b') : '#78422e';
-    const skinShadow = isPlayer2 ? '#9c4a33' : '#d67a56';
-    const skin = isPlayer2 ? '#e59762' : '#ffbf8a';
-    const skinLight = isPlayer2 ? '#ffbd80' : '#ffe0b4';
-    const irisOuterColor = isPlayer2 ? '#144457' : '#542934';
-    const lipOutline = '#652534';
-    const accent = female ? (isPlayer2 ? '#9752ec' : '#f02883') : (isPlayer2 ? '#257cfe' : '#ec3836');
-    const accentLight = female ? '#ff94d5' : (isPlayer2 ? '#6ae8ff' : '#ff9753');
-    const vest = isPlayer2 ? '#ff9524' : '#c3ef25';
-    const vestShade = isPlayer2 ? '#e75716' : '#649923';
-    const { gradient, path, oval, pair } = drawingTools(ctx);
+    const ink = '#111b30';
+    const hair = female ? (isPlayer2 ? '#8d3526' : '#502335') : '#49282a';
+    const hairLight = female ? (isPlayer2 ? '#df7736' : '#a2463c') : '#88422a';
+    const skinShadow = isPlayer2 ? '#aa5431' : '#e98550';
+    const skin = isPlayer2 ? '#ec9958' : '#ffbd80';
+    const irisOuterColor = isPlayer2 ? '#102d3a' : '#251b27';
+    const lipOutline = '#551e26';
+    const accent = female ? (isPlayer2 ? '#9862ff' : '#ef3882') : (isPlayer2 ? '#3783ed' : '#ef4134');
+    const accentLight = female ? '#ff9acb' : (isPlayer2 ? '#86d9ff' : '#ff9253');
+    const vest = isPlayer2 ? '#ffa529' : '#d1f431';
+    const vestShade = isPlayer2 ? '#df551c' : '#7eb62b';
+    const { path, oval, pair } = drawingTools(ctx);
 
-    // Silhouette, hood and ponytail
-    oval(0, 30, 22, 4.5, '#0007');
+    // High ponytail behind the collar. Both faces turn slightly towards travel.
+    oval(0, 30, 23, 4, '#0007');
     if (female) {
-        path('M12 -31 Q29 -32 26 -15 Q25 -6 31 -5 Q24 3 15 -4 L8 -17Z', hair, ink);
-        path('M20 -27 Q27 -24 22 -15 Q23 -20 19 -22 M22 -11 Q24 -5 29 -5 Q21 -2 22 -11', hairLight);
-        oval(18, -29, 3, 5, accent, ink, 1);
+        path('M-10 -36 C-15 -51 -29 -45 -27 -34 Q-25 -24 -31 -23 Q-27 -19 -22 -22 L-24 -18 Q-11 -18 -14 -32Z', hair, ink, 1.8);
+        path('M-25 -31 C-29 -45 -14 -45 -16 -34 Q-22 -43 -25 -31 M-24 -26 Q-20 -28 -21 -34 Q-17 -26 -24 -26', hairLight);
+        oval(-14, -36, 3, 5, accent, ink);
     }
-    oval(0, -9, 18, 11, '#253955', ink);
+
+    // A wide stance, rolled boot tops and thick soles.
     pair(() => {
-        // Trousers, waterproof boots and tread
-        path('M1 8 L14 8 L12 24 H2Z', gradient(11, 23, '#172437', '#455779'), ink);
-        path('M2 19 L13 18 L13 24 Q18 24 18 30 Q11 32 2 31Z', gradient(19, 31, '#466584', '#19273d'), ink);
-        path('M3 21 L12 20', null, '#a9e7e4', 1.6);
-        path('M3 29.5 Q11 30 17 29', null, '#7090a6', 1.2);
-        path('M12 25 Q15 25 15 27', null, '#90b4cd', 1);
-        // Bent sleeves, contrasting cuffs and gloves
-        path('M11 -10 Q20 -10 24 3 Q23 11 15 10 L9 2Z', gradient(-9, 10, '#56819a', '#1c3047'), ink);
-        path('M16 -6 L19 1 L24 -2 L21 -7Z', '#c6e6e5', ink, 0.8);
-        path('M18 3 L24 -1 L26 3 L19 7Z', vest, ink, 1);
-        path('M21 4 Q18 0 21 -1 Q23 -1 24 1 Q29 0 28 6 Q27 11 22 10 Q18 9 21 4Z', gradient(0, 10, '#7cd5da', '#28778a'), ink);
-        path('M24 3 Q26 2 26.5 4', null, '#c6ffff', 1.1);
+        path('M0 5 L13 5 L12 13 L15 17 L4 23 L1 13 L0 14Z', '#375276', ink, 1.7);
+        path('M2 10 L13 8 L12 12 L6 13 L5 17Z', '#1c304e');
+        path('M3 17 L15 15 L14 23 Q22 23 21 30 Q17 33 4 31Z', '#203552', ink, 1.8);
+        path('M4 27 L5 18 L12 17 L11 24 L16 24 Q19 24 19 27 Q13 25 9 28Z', '#456987');
+        path('M3 16 L15 14 L16 18 L3 20Z', '#8ad5d9', ink);
+        path('M4 29 Q12 30 21 28', null, ink, 2.4);
     });
 
-    // High-visibility vest with piping, reflective tape and zip
-    path('M-9 -12 Q-17 -10 -16 -3 L-15 13 Q0 17 15 13 L16 -3 Q17 -10 9 -12Z',
-        gradient(-8, 15, vestShade, vest, vest, vestShade), ink);
-    path('M-8 -10 L0 1 L8 -10Z', '#172840');
+    // Fitted rain jacket and reflective vest. Hands line up with the carried newts.
     pair(() => {
-        path('M10 -6 L10 10', null, '#ff891a', 6);
-        path('M10 -6 L10 10', null, '#eaffff', 3.4);
+        path('M10 -14 Q18 -16 21 -10 L26 -1 L17 6 L10 -1Z', '#41668a', ink, 1.8);
+        path('M17 -7 L20 -8 L25 -1 L17 4 L14 -1 L20 -2Z', '#243450');
+        path('M17 0 L25 -5 L28 -1 L19 5Z', '#aff4ec', ink);
+        path('M19 4 Q16 -1 19 -2 Q21 -3 23 1 Q28 -3 30 2 Q31 7 26 9 Q19 11 19 4Z', '#4ec3c2', ink, 1.8);
+        path('M20 4 Q26 6 29 1 Q29 9 22 8Z', '#21718b');
+        path('M23 1 Q25 2 24 4 M26 5 L27 7', null, '#183950', 1.1);
     });
-    path('M-14.5 4 Q0 6 14.5 4', null, '#ff891a', 6.5);
-    path('M-14.5 4 Q0 6 14.5 4', null, '#ebffff', 3.5);
-    path('M0 -4 V14', null, '#27394a', 2.2);
-    path('M0 0 V3', null, '#fff', 1);
-    path('M4 9 H12 L11 12 H5Z', vestShade);
-    path('M-12 9 H-4 L-5 12 H-11Z', vestShade);
+    path('M-15 -12 Q-17 -21 0 -18 Q17 -21 15 -12 L6 -5 H-6Z', '#4c7293', ink, 1.8);
+    ctx.save();
+    if (female) ctx.scale(0.88, 1);
+    path('M-8 -16 L-17 -12 L-14 3 L-15 9 Q0 12 15 9 L14 3 L17 -12 L8 -16Z', vest, ink, 1.8);
+    path('M-16 -11 L-12 -7 L-10 6 L13 6 L14 8 Q0 11 -14 8Z', vestShade);
+    pair(() => {
+        path('M10 -14 L9 2', null, '#ff8925', 6.2);
+        path('M10 -14 L9 2', null, '#fffde6', 3.3);
+    });
+    path('M-13 2 Q1 4 13 2', null, '#ff8925', 6);
+    path('M-13 2 Q1 4 13 2', null, '#fffde6', 3.2);
+    path('M-9 -15 L1 -4 L9 -15Z', '#23364c', ink);
+    path('M1 -4 V10', null, ink, 1.9);
+    path('M1 -4 V-1', null, '#f4fffd', 1.1);
+    ctx.restore();
+    path('M-6 -19 L-5 -14 L1 -8 L6 -14 V-20Z', skinShadow, ink, 1.5);
 
-    // Face and ears
-    oval(0, -25, 19.5, 20, hair, ink);
-    pair(() => {
-        oval(17.5, -19, 4.1, 4.7, skin, ink, 1.1);
-        oval(18.3, -19, 1.8, 2.3, skinShadow);
-        if (female) oval(19, -15.4, 1.6, '#ffda48', ink, 0.7);
-    });
-    path('M-17 -26 Q-17 -40 0 -40 Q17 -40 17 -26 L17 -19 C17 -9 8 -6 0 -6 C-8 -6 -17 -9 -17 -19Z',
-        gradient(-33, -6, skinShadow, skinLight, skin, skinShadow), '#492531', 1.2);
-    pair(() => {
-        oval(11.5, -15.7, 3.9, 2.1, '#ef514a55');
-        oval(7, -20.6, 4.25, 5, '#fff8e9');
-        oval(6.7, -20.8, 3.5, 4.65, irisOuterColor);
-        oval(6.7, -19, 2.6, 2.4, isPlayer2 ? '#29babf' : '#ba632e');
-        oval(6.7, -21, 2.55, 3.45, '#160f20');
-        oval(5.5, -22.7, 1.3, 1.45, '#fff');
-        oval(8, -19.4, 0.6, 0.7, '#fff');
-        path('M3 -23 Q7 -28 11 -23', null, hair, 1.3);
-        if (female) path('M10 -24 L12.5 -25 L11 -22Z', hair);
-        path(smiling ? 'M3 -27 Q7 -30 11 -27' : 'M3 -28 Q7 -28 11 -26.5', null, hair, 1.65);
-        if (!female) {
-            oval(9.8, -15, 0.55, 0.55, skinShadow);
-            oval(12, -16, 0.55, 0.55, skinShadow);
-        }
-    });
-    path('M-1.3 -16 Q0 -14.5 1.3 -16', null, skinShadow, 1.15);
+    // Different silhouettes: a tapered cheek and swept hair, or a square jaw
+    // and pronounced chin. Leave space for the brows below the lamp.
+    if (female) {
+        path('M-14 -20 C-20 -25 -18 -42 -8 -46 Q6 -53 14 -40 Q20 -34 13 -22 L2 -14 Q-7 -12 -14 -20Z', hair, ink, 1.8);
+        path('M-12 -34 Q-4 -43 12 -36 L13 -27 Q17 -23 11 -19 Q7 -13 2 -14 Q-5 -15 -10 -22Z', skin, ink, 1.6);
+        path('M-8 -28 Q-6 -18 6 -16 Q1 -12 -9 -22Z', skinShadow);
+    } else {
+        path('M-13 -36 L13 -37 L13 -25 C17 -22 16 -15 12 -14 Q7 -12 0 -14 Q-10 -14 -11 -25Z', skin, ink, 1.8);
+        path('M-10 -29 Q-8 -15 12 -15 Q6 -12 -4 -16 Q-11 -18 -10 -29', skinShadow);
+        path('M-15 -38 L-14 -24 L-9 -23 L-8 -32 L-3 -36Z', hair, ink);
+        path('M-4 -17 L-3 -16 M-1 -16 L0 -15 M9 -16 L10 -16.5', null, '#ad603b', 0.9);
+    }
+    path('M-9 -27 C-16 -33 -19 -22 -10 -21', skin, ink, 1.6);
+    path('M-13 -25 Q-12 -27 -11 -24', null, skinShadow, 1.6);
+    if (female) oval(-11, -21, 1.7, 1.7, '#ffe158', ink, 1);
+
+    // Clear whites, small pupils and independently posed eyebrows.
+    for (const x of [-2.5, 8]) {
+        const radius = x < 0 ? 3.55 : 3;
+        oval(x, -27.8, radius, 3.7, '#fffcf4', ink, 1.05);
+        oval(x + 0.85, -27.6, 1.45, 2.2, irisOuterColor);
+        oval(x + 1.3, -28.6, 0.5, 0.6, '#fff');
+    }
+    const browWidth = female ? 1.45 : 1.9;
+    path(smiling ? 'M-7 -32.5 Q-4 -35.5 1 -33' : 'M-7 -32.5 Q-4 -34 1 -33', null, hair, browWidth);
+    path(smiling ? 'M5 -33 Q9 -35 11 -32.5' : 'M6 -33 Q9 -35 11 -33', null, hair, browWidth);
+    if (female) {
+        path('M-6 -29 L-8 -32 L-4 -31 M10 -31 L13 -32 L11 -29', ink);
+        for (const [x, y] of [[-6, -24], [-4, -23], [-7, -22], [10, -23], [12, -24]]) oval(x, y, 0.55, 0.55, '#ae5637');
+        path('M3 -28 Q4 -26 6 -26 Q8 -23 3 -23', skin, lipOutline, 1.15);
+    } else {
+        path('M2 -28 C4 -29 9 -25 7 -23 Q6 -22 2 -23', isPlayer2 ? '#d97842' : '#ff9962', lipOutline, 1.3);
+    }
     if (smiling) {
-        path('M-5 -13 Q0 -12 5 -13 Q4 -8 0 -8.5 Q-4 -8 -5 -13Z', lipOutline);
-        path('M-3.7 -12.4 Q0 -11.8 3.7 -12.4 Q3 -10.7 0 -11 Q-3 -10.7 -3.7 -12.4', '#fff');
-        oval(0, -9.8, 2.3, 0.95, '#ff8182');
+        path('M-4 -22 Q2 -20 11 -22 Q9 -16 4 -16.7 Q0 -16 -4 -22Z', lipOutline, lipOutline, 1.1);
+        path('M-2 -21.1 Q4 -19.8 10 -21.2 Q7 -17.5 1 -19Z', '#fffdf0');
+        path('M1 -17.8 Q4 -19 6 -17.4 Q4 -16.4 1 -17.8', '#ff7771');
+        path('M-5 -21 Q-5 -23 -3 -22.7', null, lipOutline, 1.1);
     } else {
-        path('M-3 -11 Q0 -13 3 -11', null, lipOutline, 1.35);
+        path('M-2 -20 Q3 -17 9 -20.5', null, lipOutline, 1.6);
+        path('M8 -21 Q10 -21.5 10 -20', null, lipOutline, 1.1);
     }
 
-    // Swept bangs, cap or headband, and a shared headlamp
     if (female) {
-        path('M-18 -16 Q-26 -42 -6 -47 Q12 -52 18 -36 L18 -17 Q15 -26 9 -31 Q-3 -25 -12 -29 Q-9 -29 -7 -32 Q-17 -30 -18 -16Z', hair, ink, 1);
-        path('M-16 -36 Q-12 -46 2 -46 Q-6 -44 -8 -39 M2 -45 Q12 -46 15 -37 Q8 -43 2 -45', hairLight);
-        path('M-19 -35 Q0 -46 18 -36 L19 -30 Q0 -40 -19 -29Z', gradient(-42, -29, accentLight, accent), ink, 1);
+        path('M-10 -24 Q-15 -29 -14 -38 Q-7 -49 12 -39 Q6 -35 -4 -36 L-10 -30Z', hair);
+        path('M-13 -34 C-10 -43 0 -42 6 -40 Q-6 -41 -13 -34', hairLight);
+        path('M-16 -38 Q-1 -46 14 -41 L15 -36 Q0 -41 -15 -33Z', accent, ink, 1.5);
+        path('M-12 -38 L-4 -40', null, accentLight, 1.5);
     } else {
-        path('M-18 -20 L-19 -33 H19 L17 -21 L14 -30 Q7 -27 1 -30 L-7 -28 L-5 -31 L-15 -29Z', hair);
-        oval(0, -47, 3, 2, accent, ink, 1);
-        path('M-19 -32 Q-19 -47 0 -47 Q19 -47 19 -32Z', gradient(-47, -32, accentLight, accent, '#941d35'), ink);
-        path('M-15 -37 Q-13 -43 -6 -44', null, '#fff6', 1.6);
-        path('M-19 -33 Q0 -41 19 -33 Q25 -26 15 -29 Q0 -33 -15 -29 Q-25 -26 -19 -33Z', accent, ink);
-        path('M-18 -30 Q0 -35 18 -30', null, accentLight, 1.1);
+        oval(-3, -47, 3, 1.8, accent, ink);
+        path('M-16 -34 Q-18 -47 -3 -47 Q12 -48 14 -37 L-15 -32Z', accent, ink, 1.8);
+        path('M-15 -35 Q-14 -45 -4 -46 Q-10 -43 -8 -36Z', '#42172460');
+        path('M-6 -36 Q13 -41 22 -38 Q27 -35 13 -35 Q4 -38 -6 -36Z', accent, ink, 1.5);
+        path('M10 -38 Q19 -39 21 -37.5', null, accentLight, 1.2);
     }
-    oval(0, -37.5, 6.2, 5.5, '#395067', ink, 1.3);
-    oval(0, -37.5, 4.3, 4.1, '#ffc238', ink, 0.9);
-    oval(-0.4, -38, 3.25, 3, '#fffcc9');
-    oval(-1.3, -39, 1.65, 1.5, '#fff');
+    // Headlamps and reflective bands stay distinct for each teammate.
+    oval(3, -40.5, 5.3, 4.9, '#455779', ink, 1.5);
+    oval(3.5, -40.6, 3.55, 3.55, '#ffbc36', ink, 1);
+    oval(3.4, -41.3, 2.5, 2.6, '#ffffde');
 }
 
 function createVolunteer(scene, character, isPlayer2 = false, preview = false) {

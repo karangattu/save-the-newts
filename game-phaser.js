@@ -4945,7 +4945,7 @@ class CharacterSelectScene extends Phaser.Scene {
         // Female character preview
         const femaleX = width / 2 + charSpacing;
         const femaleContainer = this.add.container(femaleX, charY);
-        const femaleGraphics = createVolunteer(this, 'female', false, true);
+        const femaleGraphics = createVolunteer(this, 'female', false, true).setFlipX(true);
         femaleContainer.add(femaleGraphics);
         femaleGraphics.y = 8;
         femaleContainer.setScale(charScale);
