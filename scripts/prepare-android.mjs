@@ -10,3 +10,14 @@ const gradle = readFileSync(gradlePath, 'utf8')
 
 cpSync('resources/android/res', 'android/app/src/main/res', { recursive: true });
 writeFileSync(gradlePath, gradle);
+
+// Capacitor requests these at runtime when the player turns on voice chat.
+const manifestPath = 'android/app/src/main/AndroidManifest.xml';
+let manifest = readFileSync(manifestPath, 'utf8');
+for (const permission of ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS']) {
+    const name = 'android.permission.' + permission;
+    if (!manifest.includes(name)) {
+        manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${name}" />\n</manifest>`);
+    }
+}
+writeFileSync(manifestPath, manifest);
