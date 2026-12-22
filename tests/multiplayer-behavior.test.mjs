@@ -67,7 +67,8 @@ function loadGameApi(overrides = {}) {
                 if ('roomCode' in next) roomCode = next.roomCode;
                 if ('playerId' in next) playerId = next.playerId;
                 if ('remotePlayerId' in next) remotePlayerId = next.remotePlayerId;
-                if ('trysteroRoom' in next) trysteroRoom = next.trysteroRoom;
+                if ('session' in next) session = next.session;
+                if ('lastRemoteUpdate' in next) lastRemoteUpdate = next.lastRemoteUpdate;
             },
             getNetworkState() {
                 return {
@@ -260,11 +261,7 @@ test('the lobby handshake keeps the remote player name', () => {
     const api = loadGameApi();
     const applyIdentity = api.applyRemoteLobbyIdentity || (() => {});
 
-    applyIdentity({
-        guestId: 'guest-player',
-        guestCharacter: 'female',
-        guestName: 'Guest'
-    }, 'guest-peer', 'guest');
+    applyIdentity('guest-player', { character: 'female', name: 'Guest' });
 
     const state = api.getNetworkState();
     assert.equal(state.gameMode, 'single');
@@ -281,7 +278,7 @@ test('leaving the guest lobby closes its peer room', () => {
         gameMode: 'multi',
         isHost: false,
         roomCode: 'ABC234',
-        trysteroRoom: { leave: () => leaveCount++ }
+        session: { close: () => leaveCount++ }
     });
 
     api.LobbyScene.prototype.cleanup.call({
@@ -365,7 +362,7 @@ test('a scene restart restores progress and elapsed time', () => {
 
 function makeRescueScene(api, destinations) {
     const carried = destinations.map((dest, i) => ({
-        newtId: String(i), dest, active: true, isCarried: true,
+        newtId: String(i), dest, active: true, isCarried: true, carriedBy: 'guest', pickedUpAt: Date.now(),
         destroy() { this.active = false; }
     }));
     const marker = () => ({ setVisible(value) { this.visible = value; } });
@@ -437,8 +434,14 @@ test('a guest only reports matching rescues after sending the crossing position'
     scene.player.y = 99;
     scene.checkCollisions();
     assert.deepEqual(sent.map(([name]) => name), ['player_update', 'newt_save']);
-    assert.equal(sent[0][1].yRatio, 99 / scene.scale.height);
+    assert.equal(sent[0][1].yRatio, -0.01);
     assert.equal(sent[1][1].newtId, '0');
+    assert.equal(scene.player.carried.length, 2);
+    assert.equal(scene.streak, 0);
+    scene.checkCollisions();
+    assert.equal(sent.length, 2);
+    scene.handleNewtSave({ playerId: 'host', newtId: '0', creditedTo: 'guest', correct: true });
+    assert.equal(scene.streak, 1);
     assert.equal(scene.player.carried[0].dest, 'LAKE');
     assert.equal(scene.teamScore, 0);
 });
@@ -457,4 +460,90 @@ test('a host removal clears only the affected direction on the guest', () => {
     assert.equal(scene.player.carried[0].carriedBy, 'guest');
     assert.equal(scene.preserveGuide.arrow.visible, true);
     assert.equal(scene.reservoirGuide.arrow.visible, false);
+});
+
+test('every host and guest screen pair agrees on both safe zones and the road', () => {
+    const sizes = [[960, 640], [390, 844], [844, 390], [360, 740], [430, 932], [768, 1024]];
+    const host = loadGameApi();
+    const guest = loadGameApi();
+    host.setNetworkState({ playerId: 'host', isHost: true, remotePlayerId: 'guest' });
+    guest.setNetworkState({ playerId: 'guest', isHost: false });
+    for (const [width, height] of sizes) {
+        const receiver = makeSaveScene(host, null);
+        receiver.scale = { width, height };
+        receiver.calculateLayout();
+        for (const [w, h] of sizes) {
+            const sender = makeRescueScene(guest, []);
+            sender.scale = { width: w, height: h };
+            sender.calculateLayout();
+            sender.player.x = w / 2;
+            sender.isGameDataChannelReady = () => true;
+            sender.sendMultiplayerMessage = (_, payload) => receiver.handleRemotePlayerUpdate(payload);
+            for (const [y, expected] of [[sender.topSafe - 0.01, 'FOREST'], [sender.topSafe, null],
+                [sender.botSafe, null], [sender.botSafe + 0.01, 'LAKE']]) {
+                sender.player.y = y;
+                sender.broadcastPlayerState(true);
+                for (const dest of ['FOREST', 'LAKE']) {
+                    const newt = { dest, active: true, isCarried: true, carriedBy: 'guest' };
+                    const accepted = receiver.isValidRemoteNewtSave({ playerId: 'guest', correct: true }, newt);
+                    assert.equal(accepted, dest === expected, `${w}×${h} to ${width}×${height} at ${y}`);
+                }
+            }
+        }
+    }
+});
+
+test('a full snapshot after rejoining restores the local arrow and discards stale cargo', () => {
+    const api = loadGameApi();
+    api.setNetworkState({ playerId: 'guest', remotePlayerId: 'host', isHost: false });
+    const scene = makeRescueScene(api, ['LAKE']);
+    scene.isMultiplayer = true;
+    scene.remotePlayer = { carried: [] };
+    scene.createNewt = (x, y) => ({ x, y, active: true });
+    scene.newts.add = () => {};
+    scene.handleGameStateUpdate({
+        full: true, seq: 20, teamScore: 200, saved: 2, lost: 0, lives: 3, difficulty: 1,
+        newtsDelta: { upsert: [
+            { id: 'mine', xRatio: 0.2, yRatio: 0.1, isCarried: true, carriedBy: 'guest', dest: 'FOREST' },
+            { id: 'theirs', xRatio: 0.8, yRatio: 0.6, isCarried: true, carriedBy: 'host', dest: 'LAKE' }
+        ] }
+    });
+    assert.equal(scene.player.carried.length, 1);
+    assert.equal(scene.remotePlayer.carried.length, 1);
+    assert.equal(scene.preserveGuide.arrow.visible, true);
+    assert.equal(scene.reservoirGuide.arrow.visible, false);
+    scene.handleGameStateUpdate({ seq: 19, teamScore: 0 });
+    assert.equal(scene.teamScore, 200);
+});
+
+test('silence pauses the run, tries the relay and resumes only for the original guest', () => {
+    const api = loadGameApi();
+    const route = { peer: 'peer', relayReady: true, useRelay() { this.peer = null; } };
+    api.setNetworkState({ isHost: true, playerId: 'host', remotePlayerId: 'guest',
+        lastRemoteUpdate: Date.now() - 6000, session: route });
+    const text = {
+        setOrigin() { return this; }, setDepth() { return this; }, setText() {}, destroy() {}
+    };
+    let refreshes = 0;
+    const scene = Object.assign(new api.GameScene(), {
+        scale: { width: 960, height: 640 }, carTimer: {}, newtTimer: {},
+        joyBase: { setVisible() {} }, joyThumb: { setVisible() {} }, inputData: {},
+        add: { text: () => text }, handleRemotePlayerUpdate() {}, broadcastPlayerState() {},
+        broadcastGameState() { refreshes++; }, handlePartnerDisconnect() { this.ended = true; }
+    });
+    scene.checkPartnerConnection();
+    assert.equal(scene.reconnecting, true);
+    assert.equal(scene.carTimer.paused, true);
+    assert.equal(scene.newtTimer.paused, true);
+    assert.equal(route.peer, null);
+    scene.handleMultiplayerMessage('player_update', { playerId: 'stranger' });
+    assert.equal(scene.reconnecting, true);
+    scene.handleMultiplayerMessage('player_update', { playerId: 'guest' });
+    assert.equal(scene.reconnecting, false);
+    assert.equal(scene.carTimer.paused, false);
+    assert.equal(scene.newtTimer.paused, false);
+    assert.equal(refreshes, 1);
+    api.setNetworkState({ lastRemoteUpdate: Date.now() - 31000 });
+    scene.checkPartnerConnection();
+    assert.equal(scene.ended, true);
 });

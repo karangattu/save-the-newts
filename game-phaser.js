@@ -47,85 +47,6 @@ async function getLeaderboard() {
     }
 }
 
-async function lookupRoom(roomId) {
-    if (!supabaseClient || !roomId) return null;
-    try {
-        const { data, error } = await supabaseClient
-            .from('rooms')
-            .select('room_code, host_id, guest_id, host_character, guest_character, status, last_seen_at')
-            .eq('room_code', roomId)
-            .maybeSingle();
-        if (error) return null;
-        return data || null;
-    } catch (e) {
-        return null;
-    }
-}
-
-async function registerRoom(roomId, hostId, hostCharacter) {
-    if (!supabaseClient || !roomId) return false;
-    try {
-        const { error } = await supabaseClient
-            .from('rooms')
-            .upsert({
-                room_code: roomId,
-                host_id: hostId,
-                host_character: hostCharacter || selectedCharacter || 'male',
-                status: 'waiting',
-                last_seen_at: new Date().toISOString()
-            }, { onConflict: 'room_code' });
-        if (error) return false;
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
-async function updateRoomGuest(roomId, guestId, guestCharacter) {
-    if (!supabaseClient || !roomId) return false;
-    try {
-        const { error } = await supabaseClient
-            .from('rooms')
-            .update({
-                guest_id: guestId,
-                guest_character: guestCharacter || selectedCharacter || 'female',
-                status: 'playing',
-                last_seen_at: new Date().toISOString()
-            })
-            .eq('room_code', roomId);
-        if (error) return false;
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
-async function touchRoom(roomId) {
-    if (!supabaseClient || !roomId) return false;
-    try {
-        await supabaseClient
-            .from('rooms')
-            .update({ last_seen_at: new Date().toISOString() })
-            .eq('room_code', roomId);
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
-async function removeRoom(roomId) {
-    if (!supabaseClient || !roomId) return false;
-    try {
-        await supabaseClient
-            .from('rooms')
-            .delete()
-            .eq('room_code', roomId);
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
 // ===== SELECTED CHARACTER =====
 let selectedCharacter = 'male'; // 'male' or 'female'
 
@@ -136,15 +57,13 @@ let playerName = '';
 let gameMode = 'single';
 let isHost = false;
 let roomCode = null;
-let roomId = null;
 let playerId = null;
 let remotePlayerId = null;
 let remoteCharacter = null;
 let remotePlayerName = '';
 let lastRemoteUpdate = 0;
 
-let trysteroRoom = null;
-let trysteroActions = null;
+let session = null;
 
 // Host world-snapshot sequence counters live outside the scene so a scene
 // restart (e.g. window resize) can't reset them and desync the guest's
@@ -159,7 +78,7 @@ let voiceChatActive = false;
 let isMuted = false;
 
 function generatePlayerId() {
-    return 'player_' + Math.random().toString(36).substring(2, 15);
+    return 'player_' + crypto.getRandomValues(new Uint32Array(4)).join('-');
 }
 
 function generateRoomCode() {
@@ -247,15 +166,29 @@ function setupFullscreenToggle() {
     document.body.appendChild(btn);
 }
 
-function applyRemoteLobbyIdentity(payload, peerId, role) {
-    const isHostIdentity = role === 'host';
-    remotePlayerId = payload[isHostIdentity ? 'hostId' : 'guestId'] || peerId;
-    remoteCharacter = payload[isHostIdentity ? 'hostCharacter' : 'guestCharacter'] ||
-        (isHostIdentity ? 'male' : 'female');
-    remotePlayerName = payload[isHostIdentity ? 'hostName' : 'guestName'] || '';
+function applyRemoteLobbyIdentity(id, identity) {
+    remotePlayerId = id;
+    remoteCharacter = identity.character === 'female' ? 'female' : 'male';
+    remotePlayerName = identity.name || '';
+}
+
+// Wire coordinates use one unit per region. The road is [0, 1] on every
+// screen, with the preserve above 0 and the reservoir below 1 on the canvas.
+function worldY(scene, y) {
+    const { topSafe, botSafe } = scene;
+    if (y < topSafe) return (y - topSafe) / topSafe;
+    if (y > botSafe) return 1 + (y - botSafe) / topSafe;
+    return (y - topSafe) / (botSafe - topSafe);
+}
+
+function screenY(scene, y) {
+    if (y < 0) return scene.topSafe * (1 + y);
+    if (y > 1) return scene.botSafe + (y - 1) * scene.topSafe;
+    return scene.topSafe + y * (scene.botSafe - scene.topSafe);
 }
 
 function createGameRestartState(scene, width = scene.scale.width, height = scene.scale.height) {
+    const encodeY = y => scene.isMultiplayer ? worldY(scene, y) : y / height;
     return {
         score: scene.score,
         teamScore: scene.teamScore,
@@ -269,13 +202,13 @@ function createGameRestartState(scene, width = scene.scale.width, height = scene
         elapsedMs: Math.max(0, scene.time.now - scene.runStartTime),
         player: {
             xRatio: scene.player.x / width,
-            yRatio: scene.player.y / height,
+            yRatio: encodeY(scene.player.y),
             scaleX: scene.player.scaleX
         },
         newts: scene.newts.getChildren().map(newt => ({
             id: newt.newtId,
             xRatio: newt.x / width,
-            yRatio: newt.y / height,
+            yRatio: encodeY(newt.y),
             dest: newt.dest,
             dir: newt.dir,
             isCarried: newt.isCarried,
@@ -284,7 +217,7 @@ function createGameRestartState(scene, width = scene.scale.width, height = scene
         cars: scene.cars.getChildren().map(car => ({
             id: car.carId,
             xRatio: car.x / width,
-            yRatio: car.y / height,
+            yRatio: encodeY(car.y),
             speedRatio: car.speed / width,
             type: car.type,
             color: car.carColor,
@@ -330,190 +263,22 @@ async function getTrystero() {
     }
 }
 
-function setRoomListener(room, eventName, handler) {
-    if (!room) return;
-    // Trystero >=0.22 exposes these as accessor properties (assignment replaces the
-    // handler). Never *call* an accessor that currently holds a function — that would
-    // invoke the previous handler with the new one as its argument.
-    const desc = Object.getOwnPropertyDescriptor(room, eventName);
-    if (desc && (desc.get || desc.set)) {
-        room[eventName] = handler;
-        return;
-    }
-    if (typeof room[eventName] === 'function') {
-        try {
-            room[eventName](handler);
-            return;
-        } catch (e) {}
-    }
-    room[eventName] = handler;
-}
-
-function createActionHandler(room, name) {
-    if (!room || typeof room.makeAction !== 'function') {
-        return {
-            send: () => {},
-            on: () => {}
-        };
-    }
+// Remember this guest in this tab so a reload can rejoin the host's active run.
+function guestIdForRoom(code) {
+    const id = generatePlayerId();
     try {
-        const act = room.makeAction(name);
-        if (Array.isArray(act)) {
-            const [sendFn, onFn] = act;
-            return {
-                send: (payload, target) => {
-                    try {
-                        if (typeof sendFn === 'function') sendFn(payload, target);
-                    } catch (e) {
-                        console.warn(`Action send failed for ${name}:`, e);
-                    }
-                },
-                on: (callback) => {
-                    if (typeof onFn === 'function') {
-                        onFn((payload, peer) => {
-                            const peerId = typeof peer === 'string' ? peer : (peer && peer.peerId ? peer.peerId : peer);
-                            callback(payload, peerId);
-                        });
-                    }
-                }
-            };
-        }
-        if (act && typeof act === 'object') {
-            const sendFn = typeof act.send === 'function' ? act.send.bind(act) : () => {};
-            return {
-                send: (payload, target) => {
-                    try {
-                        if (target) {
-                            sendFn(payload, { target });
-                        } else {
-                            sendFn(payload);
-                        }
-                    } catch (e) {
-                        console.warn(`Action send failed for ${name}:`, e);
-                    }
-                },
-                on: (callback) => {
-                    const handler = (payload, peer) => {
-                        const peerId = typeof peer === 'string' ? peer : (peer && peer.peerId ? peer.peerId : peer);
-                        callback(payload, peerId);
-                    };
-                    if (typeof act.on === 'function') {
-                        act.on(handler);
-                    } else {
-                        act.onMessage = handler;
-                    }
-                }
-            };
-        }
-    } catch (err) {
-        console.error(`Failed to create action for ${name}:`, err);
-    }
-    return {
-        send: () => {},
-        on: () => {}
-    };
-}
-
-function initTrysteroActions(room) {
-    if (!room) return null;
-    const playerUpdateAct = createActionHandler(room, 'player_update');
-    const gameStateAct = createActionHandler(room, 'game_state');
-    const newtPickupAct = createActionHandler(room, 'newt_pickup');
-    const newtSaveAct = createActionHandler(room, 'newt_save');
-    const playerDisconnectAct = createActionHandler(room, 'player_disconnect');
-    const gameOverAct = createActionHandler(room, 'game_over');
-    const playerNameAct = createActionHandler(room, 'player_name');
-    const playerHitIntentAct = createActionHandler(room, 'player_hit_intent');
-    const playerHitAct = createActionHandler(room, 'player_hit');
-    const lobbyHandshakeAct = createActionHandler(room, 'lobby_handshake');
-
-    trysteroActions = {
-        sendPlayerUpdate: (payload, target) => playerUpdateAct.send(payload, target),
-        onPlayerUpdate: (cb) => playerUpdateAct.on(cb),
-        sendGameState: (payload, target) => gameStateAct.send(payload, target),
-        onGameState: (cb) => gameStateAct.on(cb),
-        sendNewtPickup: (payload, target) => newtPickupAct.send(payload, target),
-        onNewtPickup: (cb) => newtPickupAct.on(cb),
-        sendNewtSave: (payload, target) => newtSaveAct.send(payload, target),
-        onNewtSave: (cb) => newtSaveAct.on(cb),
-        sendPlayerDisconnect: (payload, target) => playerDisconnectAct.send(payload, target),
-        onPlayerDisconnect: (cb) => playerDisconnectAct.on(cb),
-        sendGameOver: (payload, target) => gameOverAct.send(payload, target),
-        onGameOver: (cb) => gameOverAct.on(cb),
-        sendPlayerName: (payload, target) => playerNameAct.send(payload, target),
-        onPlayerName: (cb) => playerNameAct.on(cb),
-        sendPlayerHitIntent: (payload, target) => playerHitIntentAct.send(payload, target),
-        onPlayerHitIntent: (cb) => playerHitIntentAct.on(cb),
-        sendPlayerHit: (payload, target) => playerHitAct.send(payload, target),
-        onPlayerHit: (cb) => playerHitAct.on(cb),
-        sendLobbyHandshake: (payload, target) => lobbyHandshakeAct.send(payload, target),
-        onLobbyHandshake: (cb) => lobbyHandshakeAct.on(cb)
-    };
-    return trysteroActions;
-}
-
-async function initTrysteroRoom(code) {
-    const trystero = await getTrystero();
-    if (!trystero || typeof trystero.joinRoom !== 'function') {
-        console.error('Trystero library unavailable');
-        return null;
-    }
-
-    cleanupTrysteroRoom();
-
-    const config = { appId: 'save-the-newts' };
-    const room = trystero.joinRoom(config, 'stn-' + code);
-    trysteroRoom = room;
-    initTrysteroActions(room);
-    return room;
-}
-
-async function createRoom(hostCharacter) {
-    const hostId = generatePlayerId();
-    const code = generateRoomCode();
-    
-    playerId = hostId;
-    roomCode = code;
-    roomId = code;
-    isHost = true;
-
-    const room = await initTrysteroRoom(code);
-    if (!room) return null;
-    registerRoom(code, hostId, hostCharacter).catch(() => {});
-
-    return {
-        id: code,
-        room_code: code,
-        host_id: hostId,
-        host_character: hostCharacter,
-        status: 'waiting'
-    };
-}
-
-async function joinRoom(code, guestCharacter) {
-    const guestId = generatePlayerId();
-    playerId = guestId;
-    roomCode = code;
-    roomId = code;
-    isHost = false;
-
-    const room = await initTrysteroRoom(code);
-    if (!room) return null;
-    updateRoomGuest(code, guestId, guestCharacter).catch(() => {});
-
-    return {
-        id: code,
-        room_code: code,
-        guest_id: guestId,
-        guest_character: guestCharacter,
-        status: 'playing'
-    };
+        const key = 'stn-guest-' + code;
+        const previous = sessionStorage.getItem(key);
+        if (previous) return previous;
+        sessionStorage.setItem(key, id);
+    } catch { /* Storage may be disabled. In-place recovery still works. */ }
+    return id;
 }
 
 function cleanupVoiceChat() {
-    if (trysteroRoom && localStream) {
+    if (session?.room && localStream) {
         try {
-            trysteroRoom.removeStream(localStream);
+            session.room.removeStream(localStream);
         } catch (e) {}
     }
     if (localStream) {
@@ -529,26 +294,13 @@ function cleanupVoiceChat() {
     isMuted = false;
 }
 
-function cleanupTrysteroRoom() {
-    cleanupVoiceChat();
-    if (trysteroRoom) {
-        try {
-            trysteroRoom.leave();
-        } catch (e) {}
-        trysteroRoom = null;
-    }
-    trysteroActions = null;
-}
-
 function cleanupMultiplayerState() {
-    if (supabaseClient && roomCode && isHost) {
-        removeRoom(roomCode).catch(() => {});
-    }
-    cleanupTrysteroRoom();
+    cleanupVoiceChat();
+    session?.close();
+    session = null;
     gameMode = 'single';
     isHost = false;
     roomCode = null;
-    roomId = null;
     playerId = null;
     remotePlayerId = null;
     remoteCharacter = null;
@@ -935,9 +687,8 @@ const MULTIPLAYER_CONFIG = {
     RATIO_PRECISION: 1000,
     REMOTE_INTERPOLATION: 0.35,
     CAR_CORRECTION: 0.2,
-    DATA_CHANNEL_RETRY_MS: 2500,
-    ROOM_HEARTBEAT_MS: 30000,
-    CONNECTION_QUALITY_SAMPLE_MS: 1000
+    STALE_MS: 5000,
+    REJOIN_MS: 30000
 };
 
 function quantizeRatio(value) {
@@ -1613,7 +1364,7 @@ class LobbyScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         this.lobbyState = 'menu'; // 'menu', 'creating', 'waiting', 'joining'
-        this.roomSubscription = null;
+        this.joining = false;
         this.inputEl = null;
 
         this.createLobbyMenu();
@@ -1726,37 +1477,32 @@ class LobbyScene extends Phaser.Scene {
         this.menuContainer.add(instrText);
     }
 
-    async showCreateRoom() {
-        const { width, height } = this.scale;
+    openRoom(code, hosting) {
+        gameMode = 'multi';
+        roomCode = code;
+        isHost = hosting;
+        playerId = hosting ? generatePlayerId() : guestIdForRoom(code);
+        session = new window.NewtSession({
+            code, host: hosting, id: playerId, name: playerName,
+            character: selectedCharacter, client: supabaseClient,
+            onJoin: (id, identity) => {
+                applyRemoteLobbyIdentity(id, identity);
+                this.startMultiplayerGame();
+            },
+            onError: message => {
+                cleanupMultiplayerState();
+                this.joining = false;
+                if (this.inputEl) this.inputEl.disabled = false;
+                this.statusText.setText(message).setColor('#ff9999');
+                if (hosting) this.dotsTimer?.destroy();
+                if (!hosting) this.joinBtn.setText('RETRY');
+            }
+        });
+        session.start(getTrystero, window.NEWT_TURN_ENDPOINT);
+    }
 
-        this.lobbyState = 'creating';
-        this.menuContainer.destroy();
-        this.menuContainer = this.add.container(0, 0);
-
-        const creatingText = this.add.text(width / 2, height * 0.4, 'Creating room...', {
-            fontFamily: 'Fredoka, sans-serif',
-            fontSize: '20px',
-            color: '#ffffff'
-        }).setOrigin(0.5);
-        this.menuContainer.add(creatingText);
-
-        const room = await createRoom(selectedCharacter);
-
-        if (this.lobbyState !== 'creating' || !this.scene.isActive()) {
-            cleanupMultiplayerState();
-            return;
-        }
-        
-        if (!room) {
-            creatingText.setText('Failed to create room.\nPlease try again.');
-            creatingText.setColor('#ff6666');
-            this.time.delayedCall(2000, () => {
-                this.lobbyState = 'menu';
-                this.createLobbyMenu();
-            });
-            return;
-        }
-
+    showCreateRoom() {
+        this.openRoom(generateRoomCode(), true);
         this.showWaitingForPlayer();
     }
 
@@ -1768,7 +1514,7 @@ class LobbyScene extends Phaser.Scene {
         this.menuContainer.destroy();
         this.menuContainer = this.add.container(0, 0);
 
-        this.add.text(width / 2, height * 0.22, 'ROOM CODE', {
+        const codeLabel = this.add.text(width / 2, height * 0.22, 'ROOM CODE', {
             fontFamily: 'Outfit, sans-serif',
             fontSize: '14px',
             color: '#888888'
@@ -1810,13 +1556,14 @@ class LobbyScene extends Phaser.Scene {
         codeBox.on('pointerdown', copyCode);
         codeText.on('pointerdown', copyCode);
 
-        this.menuContainer.add([codeBox, codeText, copyBtn]);
+        this.menuContainer.add([codeLabel, codeBox, codeText, copyBtn]);
 
         const waitingText = this.add.text(width / 2, height * 0.58, 'Waiting for player to join...', {
             fontFamily: 'Outfit, sans-serif',
             fontSize: '16px',
             color: '#ffffff'
         }).setOrigin(0.5);
+        this.statusText = waitingText;
         this.menuContainer.add(waitingText);
 
         let dots = 0;
@@ -1845,35 +1592,13 @@ class LobbyScene extends Phaser.Scene {
             this.createLobbyMenu();
         });
 
-        if (trysteroRoom && trysteroActions) {
-            setRoomListener(trysteroRoom, 'onPeerJoin', () => {
-                trysteroActions.sendLobbyHandshake({
-                    type: 'host_ready',
-                    hostId: playerId,
-                    hostCharacter: selectedCharacter,
-                    hostName: playerName
-                });
-            });
-
-            trysteroActions.onLobbyHandshake((payload, peerId) => {
-                if (payload && (payload.type === 'guest_join' || payload.type === 'guest_ready')) {
-                    applyRemoteLobbyIdentity(payload, peerId, 'guest');
-                    trysteroActions.sendLobbyHandshake({
-                        type: 'host_welcome',
-                        hostId: playerId,
-                        hostCharacter: selectedCharacter,
-                        hostName: playerName
-                    });
-                    this.startMultiplayerGame();
-                }
-            });
-        }
     }
 
     showJoinRoom() {
         const { width, height } = this.scale;
 
         this.lobbyState = 'joining';
+        this.joining = false;
         this.menuContainer.destroy();
         this.menuContainer = this.add.container(0, 0);
 
@@ -1924,6 +1649,7 @@ class LobbyScene extends Phaser.Scene {
         });
 
         this.statusText = this.add.text(width / 2, height * 0.72, '', {
+            align: 'center', wordWrap: { width: width - 24 },
             fontFamily: 'Outfit, sans-serif',
             fontSize: '14px',
             color: '#ffffff'
@@ -1940,7 +1666,9 @@ class LobbyScene extends Phaser.Scene {
         this.menuContainer.add(pasteBtn);
 
         pasteBtn.on('pointerdown', async () => {
+            if (this.joining) return;
             const pasted = await readTextFromClipboard();
+            if (!this.inputEl || this.joining) return;
             const code = normalizeRoomCode(pasted);
             if (this.inputEl) this.inputEl.value = code;
             if (/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
@@ -1959,6 +1687,7 @@ class LobbyScene extends Phaser.Scene {
             backgroundColor: '#00ccff',
             padding: { left: 40, right: 40, top: 10, bottom: 10 }
         }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        this.joinBtn = joinBtn;
         this.menuContainer.add(joinBtn);
 
         joinBtn.on('pointerdown', () => this.attemptJoin());
@@ -1988,6 +1717,7 @@ class LobbyScene extends Phaser.Scene {
     }
 
     async attemptJoin() {
+        if (this.joining || this.lobbyState !== 'joining') return;
         const code = normalizeRoomCode(this.inputEl && this.inputEl.value);
         
         if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
@@ -1999,50 +1729,10 @@ class LobbyScene extends Phaser.Scene {
         this.statusText.setText('Connecting to room...');
         this.statusText.setColor('#ffffff');
 
-        const room = await joinRoom(code, selectedCharacter);
-
-        if (this.lobbyState !== 'joining' || !this.scene.isActive()) {
-            cleanupMultiplayerState();
-            return;
-        }
-        
-        if (!room || !trysteroRoom || !trysteroActions) {
-            this.statusText.setText('Connection failed. Try again.');
-            this.statusText.setColor('#ff6666');
-            return;
-        }
-
-        const sendGuestHandshake = () => {
-            if (trysteroActions) {
-                trysteroActions.sendLobbyHandshake({
-                    type: 'guest_join',
-                    guestId: playerId,
-                    guestCharacter: selectedCharacter,
-                    guestName: playerName
-                });
-            }
-        };
-
-        setRoomListener(trysteroRoom, 'onPeerJoin', () => {
-            sendGuestHandshake();
-        });
-
-        let joined = false;
-        trysteroActions.onLobbyHandshake((payload, peerId) => {
-            if (joined) return;
-            if (payload && (payload.type === 'host_welcome' || payload.type === 'host_ready')) {
-                joined = true;
-                applyRemoteLobbyIdentity(payload, peerId, 'host');
-                if (payload.type === 'host_ready') {
-                    sendGuestHandshake();
-                }
-                this.startMultiplayerGame();
-            }
-        });
-
-        sendGuestHandshake();
-        this.time.delayedCall(800, sendGuestHandshake);
-        this.time.delayedCall(2000, sendGuestHandshake);
+        this.joining = true;
+        this.inputEl.disabled = true;
+        this.joinBtn.setText('…');
+        this.openRoom(code, false);
     }
 
     startMultiplayerGame() {
@@ -2092,12 +1782,14 @@ class GameScene extends Phaser.Scene {
         this.teamScore = 0;
         this.remotePlayer = null;
         this.remotePlayerGraphics = null;
-        this.remoteCarried = [];
         this.remoteCarriedCount = 0;
         this.lastSentPlayerState = null;
         this.lastPlayerBroadcastAt = 0;
-        this.disconnectTimer = null;
         this.partnerDisconnected = false;
+        this.reconnecting = false;
+        this.reconnectText = null;
+        this.lastBroadcastWorldState = null;
+        this.lastFullSync = 0;
         this.partnerName = remotePlayerName;
         this.lastHitIntentAt = 0;
         this.lastHitByPlayer = new Map();
@@ -2136,6 +1828,10 @@ class GameScene extends Phaser.Scene {
 
         if (restartState) {
             this.restoreRestartWorld(restartState);
+        } else if (this.isMultiplayer && !isHost && session.resume) {
+            // Rejoining at the default spawn would deliver a carried lake newt for free.
+            this.player.x = session.resume.xRatio * this.scale.width;
+            this.player.y = screenY(this, session.resume.yRatio);
         }
 
         if (this.isMultiplayer) {
@@ -2167,7 +1863,7 @@ class GameScene extends Phaser.Scene {
                 callbackScope: this,
                 loop: true
             });
-            this.time.addEvent({ delay: GAME_CONFIG.NEWT_SPAWN_RATE, callback: this.spawnNewt, callbackScope: this, loop: true });
+            this.newtTimer = this.time.addEvent({ delay: GAME_CONFIG.NEWT_SPAWN_RATE, callback: this.spawnNewt, callbackScope: this, loop: true });
             if (!restartState) this.spawnNewt();
         }
 
@@ -2329,14 +2025,15 @@ class GameScene extends Phaser.Scene {
         const width = this.scale.width;
         const height = this.scale.height;
 
+        const decodeY = y => this.isMultiplayer ? screenY(this, y) : y * height;
         if (state.player) {
             this.player.x = state.player.xRatio * width;
-            this.player.y = state.player.yRatio * height;
+            this.player.y = decodeY(state.player.yRatio);
             this.player.scaleX = state.player.scaleX < 0 ? -this.layoutScale : this.layoutScale;
         }
 
         (state.newts || []).forEach(data => {
-            const newt = this.createNewt(data.xRatio * width, data.yRatio * height);
+            const newt = this.createNewt(data.xRatio * width, decodeY(data.yRatio));
             newt.setDepth(data.isCarried ? 55 : 25);
             newt.dir = data.dir;
             newt.dest = data.dest;
@@ -2359,7 +2056,7 @@ class GameScene extends Phaser.Scene {
             this.createCarFromData({
                 ...data,
                 x: data.xRatio * width,
-                y: data.yRatio * height,
+                y: decodeY(data.yRatio),
                 speed: data.speedRatio * width
             });
         });
@@ -2368,50 +2065,26 @@ class GameScene extends Phaser.Scene {
     setupMultiplayerSync() {
         if (!roomCode) return;
 
-        if (trysteroRoom && !trysteroActions) {
-            initTrysteroActions(trysteroRoom);
-        }
+        session.onGame = (event, payload) => this.handleMultiplayerMessage(event, payload);
+        session.onRouteChange = () => {
+            if (!this.scene.isActive() || this.gameOver) return;
+            this.lastFullSync = 0;
+            this.configureMultiplayerTimers(true);
+            if (!session.peer && localStream) {
+                cleanupVoiceChat();
+                this.voiceChatReady = false;
+            }
+            this.updateMicButton();
+        };
+        this.events.once('shutdown', () => {
+            if (!session) return;
+            session.onGame = null;
+            session.onRouteChange = null;
+        });
 
-        if (trysteroActions) {
-            trysteroActions.onPlayerUpdate((payload) => {
-                this.handleMultiplayerMessage('player_update', payload);
-            });
-            trysteroActions.onGameState((payload) => {
-                this.handleMultiplayerMessage('game_state', payload);
-            });
-            trysteroActions.onNewtPickup((payload) => {
-                this.handleMultiplayerMessage('newt_pickup', payload);
-            });
-            trysteroActions.onNewtSave((payload) => {
-                this.handleMultiplayerMessage('newt_save', payload);
-            });
-            trysteroActions.onPlayerDisconnect((payload) => {
-                this.handleMultiplayerMessage('player_disconnect', payload);
-            });
-            trysteroActions.onGameOver((payload) => {
-                this.handleMultiplayerMessage('game_over', payload);
-            });
-            trysteroActions.onPlayerName((payload) => {
-                this.handleMultiplayerMessage('player_name', payload);
-            });
-            trysteroActions.onPlayerHitIntent((payload) => {
-                this.handleMultiplayerMessage('player_hit_intent', payload);
-            });
-            trysteroActions.onPlayerHit((payload) => {
-                this.handleMultiplayerMessage('player_hit', payload);
-            });
-        }
-
-        if (trysteroRoom) {
-            setRoomListener(trysteroRoom, 'onPeerLeave', (peerId) => {
-                this.handleMultiplayerMessage('player_disconnect', { playerId: peerId });
-            });
-        }
-
-        this.broadcastPlayerName(playerName);
         this.configureMultiplayerTimers(true);
 
-        lastRemoteUpdate = Date.now();
+        if (!lastRemoteUpdate) lastRemoteUpdate = Date.now();
         this.disconnectCheckTimer = this.time.addEvent({
             delay: 1000,
             callback: this.checkPartnerConnection,
@@ -2423,59 +2096,63 @@ class GameScene extends Phaser.Scene {
     }
 
     handleMultiplayerMessage(event, payload) {
-        if (!payload) return;
+        if (!payload || this.gameOver || this.partnerDisconnected) return;
+        if (event !== 'game_state' && event !== 'player_hit' && payload.playerId !== remotePlayerId) return;
+        if (event === 'player_update' || (!isHost && event === 'game_state')) {
+            lastRemoteUpdate = Date.now();
+            if (this.reconnecting) {
+                this.setReconnecting(false);
+                this.lastFullSync = 0;
+                this.broadcastPlayerState(true);
+                if (isHost) this.broadcastGameState();
+            }
+        }
 
         switch (event) {
             case 'player_update':
-                if (payload.playerId !== playerId) this.handleRemotePlayerUpdate(payload);
+                this.handleRemotePlayerUpdate(payload);
                 break;
             case 'game_state':
                 if (!isHost) this.handleGameStateUpdate(payload);
                 break;
             case 'newt_pickup':
-                if (payload.playerId !== playerId) this.handleRemoteNewtPickup(payload);
+                this.handleRemoteNewtPickup(payload);
                 break;
             case 'newt_save':
-                if (isHost || payload.playerId !== playerId) this.handleNewtSave(payload);
+                this.handleNewtSave(payload);
                 break;
             case 'player_disconnect':
-                if (payload.playerId !== playerId) this.handlePartnerDisconnect();
+                this.handlePartnerDisconnect();
                 break;
             case 'game_over':
-                if (payload.playerId !== playerId && !this.gameOver) this.handleRemoteGameOver(payload);
-                break;
-            case 'player_name':
-                if (payload.playerId !== playerId) this.handlePartnerName(payload);
+                if (!isHost) this.handleRemoteGameOver(payload);
                 break;
             case 'player_hit_intent':
                 if (isHost) this.handlePlayerHitIntent(payload);
                 break;
             case 'player_hit':
-                this.handlePlayerHitOutcome(payload);
-                break;
-            default:
+                if (!isHost) this.handlePlayerHitOutcome(payload);
                 break;
         }
     }
 
     isGameDataChannelReady() {
-        return Boolean(trysteroRoom && trysteroActions);
+        return Boolean(session?.peer || session?.relayReady);
     }
 
     getPlayerUpdateDelay() {
-        return MULTIPLAYER_CONFIG.PLAYER_UPDATE_MS;
+        return session.peer ? MULTIPLAYER_CONFIG.PLAYER_UPDATE_MS : MULTIPLAYER_CONFIG.SUPABASE_FALLBACK_PLAYER_UPDATE_MS;
     }
 
     getWorldUpdateDelay() {
-        return MULTIPLAYER_CONFIG.WORLD_UPDATE_MS;
+        return session.peer ? MULTIPLAYER_CONFIG.WORLD_UPDATE_MS : MULTIPLAYER_CONFIG.SUPABASE_FALLBACK_WORLD_UPDATE_MS;
     }
 
     configureMultiplayerTimers(forceBroadcast = false) {
         if (this.gameOver) return;
 
-        if (this.broadcastTimer) this.broadcastTimer.destroy();
-        if (this.gameStateBroadcastTimer) this.gameStateBroadcastTimer.destroy();
-        if (this.roomHeartbeatTimer) this.roomHeartbeatTimer.destroy();
+        this.broadcastTimer?.remove();
+        this.gameStateBroadcastTimer?.remove();
 
         this.broadcastTimer = this.time.addEvent({
             delay: this.getPlayerUpdateDelay(),
@@ -2491,12 +2168,6 @@ class GameScene extends Phaser.Scene {
                 callbackScope: this,
                 loop: true
             });
-            this.roomHeartbeatTimer = this.time.addEvent({
-                delay: MULTIPLAYER_CONFIG.ROOM_HEARTBEAT_MS,
-                callback: () => { touchRoom(roomCode); },
-                callbackScope: this,
-                loop: true
-            });
         }
 
         if (forceBroadcast) {
@@ -2505,57 +2176,20 @@ class GameScene extends Phaser.Scene {
         }
     }
 
-    sendMultiplayerMessage(event, payload, options = {}) {
-        if (!trysteroActions) return false;
-        try {
-            switch (event) {
-                case 'player_update':
-                    trysteroActions.sendPlayerUpdate(payload);
-                    return true;
-                case 'game_state':
-                    trysteroActions.sendGameState(payload);
-                    return true;
-                case 'newt_pickup':
-                    trysteroActions.sendNewtPickup(payload);
-                    return true;
-                case 'newt_save':
-                    trysteroActions.sendNewtSave(payload);
-                    return true;
-                case 'player_disconnect':
-                    trysteroActions.sendPlayerDisconnect(payload);
-                    return true;
-                case 'game_over':
-                    trysteroActions.sendGameOver(payload);
-                    return true;
-                case 'player_name':
-                    trysteroActions.sendPlayerName(payload);
-                    return true;
-                case 'player_hit_intent':
-                    trysteroActions.sendPlayerHitIntent(payload);
-                    return true;
-                case 'player_hit':
-                    trysteroActions.sendPlayerHit(payload);
-                    return true;
-                default:
-                    return false;
-            }
-        } catch (err) {
-            console.warn('Multiplayer send error:', err);
-            return false;
-        }
+    sendMultiplayerMessage(event, payload) {
+        return session?.send(event, payload) ?? false;
     }
 
     broadcastPlayerState(force = false) {
         if (!this.isGameDataChannelReady() || this.gameOver) return;
         
         const width = this.scale.width;
-        const height = this.scale.height;
         const now = Date.now();
         
         const payload = {
             playerId: playerId,
             xRatio: quantizeRatio(this.player.x / width),
-            yRatio: force ? this.player.y / height : quantizeRatio(this.player.y / height),
+            yRatio: force ? worldY(this, this.player.y) : quantizeRatio(worldY(this, this.player.y)),
             scaleX: this.player.scaleX,
             carriedCount: this.player.carried.length,
             timestamp: now
@@ -2563,7 +2197,7 @@ class GameScene extends Phaser.Scene {
 
         if (!this.shouldBroadcastPlayerState(payload, force)) return;
 
-        this.sendMultiplayerMessage('player_update', payload, { volatile: true });
+        this.sendMultiplayerMessage('player_update', payload);
 
         this.lastSentPlayerState = payload;
         this.lastPlayerBroadcastAt = now;
@@ -2580,15 +2214,14 @@ class GameScene extends Phaser.Scene {
     }
 
     broadcastGameState() {
-        if (!this.isGameDataChannelReady() || !isHost || this.gameOver) return;
+        if (!this.isGameDataChannelReady() || !isHost || this.gameOver || this.reconnecting) return;
         
         const width = this.scale.width;
-        const height = this.scale.height;
         
         const newtsData = this.newts.getChildren().map(n => ({
             id: n.newtId,
             xRatio: quantizeRatio(n.x / width),
-            yRatio: quantizeRatio(n.y / height),
+            yRatio: quantizeRatio(worldY(this, n.y)),
             dest: n.dest,
             dir: n.dir,
             isCarried: n.isCarried,
@@ -2598,7 +2231,7 @@ class GameScene extends Phaser.Scene {
         const carsData = this.cars.getChildren().map(c => ({
             id: c.carId,
             xRatio: quantizeRatio(c.x / width),
-            yRatio: quantizeRatio(c.y / height),
+            yRatio: quantizeRatio(worldY(this, c.y)),
             speedRatio: quantizeRatio(c.speed / width),
             type: c.type,
             color: c.carColor,
@@ -2608,7 +2241,13 @@ class GameScene extends Phaser.Scene {
             h: c.h
         }));
 
-        // Build deltas instead of repeating the full world snapshot each tick.
+        // A fresh baseline repairs missed removals after packet loss or a rejoin.
+        const now = Date.now();
+        const full = !session.peer || now - this.lastFullSync >= 1000;
+        if (full) {
+            this.lastFullSync = now;
+            this.lastBroadcastWorldState = null;
+        }
         if (!this.lastBroadcastWorldState) {
             this.lastBroadcastWorldState = { newts: new Map(), cars: new Map() };
         }
@@ -2646,12 +2285,10 @@ class GameScene extends Phaser.Scene {
                 upsert: changedCars,
                 remove: removedCars
             },
-            // Backward-compatible fields for older guests during rolling updates.
-            newts: changedNewts.length === newtsData.length ? newtsData : undefined,
-            cars: changedCars.length === carsData.length ? carsData : undefined
+            full
         };
 
-        this.sendMultiplayerMessage('game_state', payload, { volatile: true });
+        this.sendMultiplayerMessage('game_state', payload);
     }
 
     handleRemotePlayerUpdate(data) {
@@ -2660,11 +2297,10 @@ class GameScene extends Phaser.Scene {
         lastRemoteUpdate = Date.now();
         
         const w = this.scale.width;
-        const h = this.scale.height;
         
         // Convert normalized coordinates to local screen coordinates
         const targetX = data.xRatio * w;
-        const targetY = data.yRatio * h;
+        const targetY = screenY(this, data.yRatio);
 
         const previousUpdateAt = this.remotePlayer.lastNetUpdateAt || 0;
         this.remotePlayer.netTargetX = targetX;
@@ -2718,74 +2354,48 @@ class GameScene extends Phaser.Scene {
         this.lost = data.lost;
         this.difficulty = data.difficulty;
         
-        // Sync newts and cars (for guest) using delta snapshots when available.
-        if (data.newtsDelta || data.carsDelta) {
-            this.syncNewtsDelta(data.newtsDelta);
-            this.syncCarsDelta(data.carsDelta);
-        } else {
-            this.syncNewts(data.newts);
-            if (data.cars) {
-                this.syncCars(data.cars);
-            }
-        }
-        // A host removal or competing pickup cancels the guest's local hint.
-        // An older position packet can still be in flight during a pickup.
-        this.player.carried = this.player.carried.filter(newt => {
-            if (!newt.active || (newt.carriedBy && newt.carriedBy !== playerId)) return false;
-            newt.isCarried = true;
-            newt.carriedBy = playerId;
-            return true;
-        });
+        this.syncNewtsDelta(data.newtsDelta, data.full);
+        this.syncCarsDelta(data.carsDelta, data.full);
+        this.player.carried = this.player.carried.filter(n => n.active && n.carriedBy === playerId);
         this.updateHUD();
     }
 
-    syncNewtsDelta(delta) {
+    syncNewtsDelta(delta, full = false) {
         if (!delta) return;
 
         const w = this.scale.width;
-        const h = this.scale.height;
         const currentNewts = new Map();
         this.newts.getChildren().forEach(n => {
             if (n.newtId) currentNewts.set(n.newtId, n);
         });
 
-        (delta.upsert || []).forEach(nData => {
-            const existing = currentNewts.get(nData.id);
-
-            const localX = nData.xRatio * w;
-            const localY = nData.yRatio * h;
-
-            if (existing) {
-                if (!nData.isCarried) {
-                    existing.x = localX;
-                    existing.y = localY;
-                    existing.visible = true;
-                } else {
-                    if (nData.carriedBy === playerId) {
-                        existing.visible = true;
-                    } else if (nData.carriedBy && nData.carriedBy !== playerId) {
-                        if (this.remotePlayer && !this.remotePlayer.carried.includes(existing)) {
-                            this.remotePlayer.carried.push(existing);
-                        }
-                        existing.visible = true;
-                    }
-                }
-                existing.isCarried = nData.isCarried;
-                existing.carriedBy = nData.carriedBy;
-                existing.dir = nData.dir || existing.dir;
-                existing.dest = nData.dest || existing.dest;
-                currentNewts.delete(nData.id);
-            } else if (!nData.isCarried) {
-                const newt = this.createNewt(localX, localY);
-                newt.setDepth(25);
-                newt.dir = nData.dir || 1;
-                newt.dest = nData.dest;
-                newt.isCarried = false;
-                newt.newtId = nData.id;
-                newt.rotation = newt.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+        for (const data of delta.upsert || []) {
+            let newt = currentNewts.get(data.id);
+            currentNewts.delete(data.id);
+            const x = data.xRatio * w;
+            const y = screenY(this, data.yRatio);
+            if (!newt) {
+                newt = this.createNewt(x, y);
+                newt.newtId = data.id;
                 this.newts.add(newt);
             }
-        });
+            newt.dir = data.dir || newt.dir;
+            newt.dest = data.dest || newt.dest;
+            // A world update may already be in flight when the guest picks up a newt.
+            if (!data.isCarried && this.player.carried.includes(newt) &&
+                Date.now() - newt.pickedUpAt < 1200) continue;
+            newt.carriedBy = data.carriedBy || null;
+            newt.isCarried = Boolean(data.isCarried);
+            if (newt.isCarried) {
+                const carrier = data.carriedBy === playerId ? this.player : this.remotePlayer;
+                if (carrier && !carrier.carried.includes(newt)) carrier.carried.push(newt);
+            } else {
+                newt.x = x;
+                newt.y = y;
+                newt.setDepth(25);
+            }
+        }
+        if (full) currentNewts.forEach(n => n.destroy());
 
         (delta.remove || []).forEach(id => {
             const newt = currentNewts.get(id);
@@ -2794,15 +2404,14 @@ class GameScene extends Phaser.Scene {
         });
 
         if (this.remotePlayer && this.remotePlayer.carried) {
-            this.remotePlayer.carried = this.remotePlayer.carried.filter(n => n && n.active && n.isCarried);
+            this.remotePlayer.carried = this.remotePlayer.carried.filter(n => n && n.active && n.carriedBy === remotePlayerId);
         }
     }
 
-    syncCarsDelta(delta) {
+    syncCarsDelta(delta, full = false) {
         if (!delta) return;
 
         const w = this.scale.width;
-        const h = this.scale.height;
         const currentCars = new Map();
         this.cars.getChildren().forEach(c => {
             if (c.carId) currentCars.set(c.carId, c);
@@ -2812,7 +2421,7 @@ class GameScene extends Phaser.Scene {
             const existing = currentCars.get(cData.id);
 
             const localX = cData.xRatio * w;
-            const localY = cData.yRatio * h;
+            const localY = screenY(this, cData.yRatio);
             const localSpeed = cData.speedRatio ? cData.speedRatio * w : cData.speed;
 
             if (existing) {
@@ -2830,117 +2439,12 @@ class GameScene extends Phaser.Scene {
             }
         });
 
+        if (full) currentCars.forEach(c => c.destroy());
         (delta.remove || []).forEach(id => {
             const car = currentCars.get(id);
             if (car) car.destroy();
             currentCars.delete(id);
         });
-    }
-
-    syncNewts(newtsData) {
-        if (!newtsData) return;
-        
-        const w = this.scale.width;
-        const h = this.scale.height;
-        
-        // Build map of current newts
-        const currentNewts = new Map();
-        this.newts.getChildren().forEach(n => {
-            if (n.newtId) currentNewts.set(n.newtId, n);
-        });
-        
-        newtsData.forEach(nData => {
-            const existing = currentNewts.get(nData.id);
-            
-            // Convert normalized coordinates to local screen
-            const localX = nData.xRatio * w;
-            const localY = nData.yRatio * h;
-            
-            if (existing) {
-                // Update position only if not carried
-                if (!nData.isCarried) {
-                    existing.x = localX;
-                    existing.y = localY;
-                    existing.visible = true;
-                } else {
-                    // Newt is carried - position it with the carrier
-                    if (nData.carriedBy === playerId) {
-                        // We're carrying this newt, local player will position it
-                        existing.visible = true;
-                    } else if (nData.carriedBy && nData.carriedBy !== playerId) {
-                        // Remote player is carrying it
-                        if (this.remotePlayer && !this.remotePlayer.carried.includes(existing)) {
-                            this.remotePlayer.carried.push(existing);
-                        }
-                        existing.visible = true;
-                    }
-                }
-                existing.isCarried = nData.isCarried;
-                existing.carriedBy = nData.carriedBy;
-                existing.dir = nData.dir || existing.dir;
-                existing.dest = nData.dest || existing.dest;
-                currentNewts.delete(nData.id);
-            } else if (!nData.isCarried) {
-                // Create new newt on guest
-                const newt = this.createNewt(localX, localY);
-                newt.setDepth(25);
-                newt.dir = nData.dir || 1;
-                newt.dest = nData.dest;
-                newt.isCarried = false;
-                newt.newtId = nData.id;
-                newt.rotation = newt.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
-                this.newts.add(newt);
-            }
-        });
-        
-        // Remove newts that no longer exist on host
-        currentNewts.forEach(n => n.destroy());
-        
-        // Clean up remote player's carried array
-        if (this.remotePlayer && this.remotePlayer.carried) {
-            this.remotePlayer.carried = this.remotePlayer.carried.filter(n => n && n.active && n.isCarried);
-        }
-    }
-
-    syncCars(carsData) {
-        if (!carsData) return;
-        
-        const w = this.scale.width;
-        const h = this.scale.height;
-        
-        // Build map of current cars
-        const currentCars = new Map();
-        this.cars.getChildren().forEach(c => {
-            if (c.carId) currentCars.set(c.carId, c);
-        });
-        
-        carsData.forEach(cData => {
-            const existing = currentCars.get(cData.id);
-            
-            // Convert normalized coordinates to local screen
-            const localX = cData.xRatio * w;
-            const localY = cData.yRatio * h;
-            const localSpeed = cData.speedRatio ? cData.speedRatio * w : cData.speed;
-            
-            if (existing) {
-                // Store target position and speed for local interpolation
-                existing.targetX = localX;
-                existing.targetY = localY;
-                existing.speed = localSpeed;
-                currentCars.delete(cData.id);
-            } else {
-                // Create new car on guest with local coordinates
-                this.createCarFromData({
-                    ...cData,
-                    x: localX,
-                    y: localY,
-                    speed: localSpeed
-                });
-            }
-        });
-        
-        // Remove cars that no longer exist on host
-        currentCars.forEach(c => c.destroy());
     }
 
     createCarFromData(data) {
@@ -2956,19 +2460,6 @@ class GameScene extends Phaser.Scene {
         container.h = data.h;
 
         this.cars.add(container);
-    }
-
-    handleNewtSpawn(data) {
-        if (isHost) return; // Host spawns locally
-        
-        const newt = this.createNewt(data.x, data.y);
-        newt.setDepth(25);
-        newt.dir = data.dir;
-        newt.dest = data.dest;
-        newt.isCarried = false;
-        newt.newtId = data.id;
-        newt.rotation = newt.dir === 1 ? Math.PI / 2 : -Math.PI / 2;
-        this.newts.add(newt);
     }
 
     handleRemoteNewtPickup(data) {
@@ -3014,12 +2505,21 @@ class GameScene extends Phaser.Scene {
             savedNewt.destroy();
         }
 
-        // Update team score and stats
-        if (data.correct) {
-            this.teamScore += 100;
-            this.saved++;
+        if (data.correct && savedNewt) {
+            if (isHost) {
+                this.teamScore += 100;
+                this.saved++;
+                this.sendMultiplayerMessage('newt_save', {
+                    playerId, newtId: data.newtId, correct: true, creditedTo: data.playerId
+                });
+                this.updateDifficulty();
+            } else if (data.creditedTo === playerId) {
+                this.streak++;
+                this.maxStreak = Math.max(this.maxStreak, this.streak);
+                this.checkAchievements();
+            }
             if (this.cache.audio.exists('sfx_saved')) this.sound.play('sfx_saved', { volume: 0.6 });
-            this.createSuccessEffect(data.x, data.y);
+            this.createSuccessEffect(savedNewt.x, savedNewt.y);
         }
         this.updateHUD();
     }
@@ -3105,18 +2605,41 @@ class GameScene extends Phaser.Scene {
         if (this.lives <= 0) { this.gameOver = true; this.showGameOver(); }
     }
 
+    setReconnecting(value) {
+        this.reconnecting = value;
+        if (this.carTimer) this.carTimer.paused = value;
+        if (this.newtTimer) this.newtTimer.paused = value;
+        this.reconnectText?.destroy();
+        this.reconnectText = null;
+        if (!value) return;
+        this.inputData.active = false;
+        this.joyBase.setVisible(false);
+        this.joyThumb.setVisible(false);
+        this.reconnectText = this.add.text(this.scale.width / 2, this.scale.height / 2, '', {
+            fontFamily: 'Outfit, sans-serif', fontSize: '17px', align: 'center',
+            backgroundColor: '#071527', color: '#ffffff', padding: { x: 14, y: 12 }
+        }).setOrigin(0.5).setDepth(350);
+    }
+
     checkPartnerConnection() {
         if (this.gameOver || this.partnerDisconnected) return;
-        
-        const timeSinceUpdate = Date.now() - lastRemoteUpdate;
-        if (timeSinceUpdate > 10000) {
-            this.handlePartnerDisconnect();
+        const elapsed = Date.now() - lastRemoteUpdate;
+        if (elapsed < MULTIPLAYER_CONFIG.STALE_MS) return;
+        if (!this.reconnecting) {
+            this.setReconnecting(true);
+            if (session.peer && session.relayReady) session.useRelay();
         }
+        const seconds = Math.ceil((MULTIPLAYER_CONFIG.REJOIN_MS - elapsed) / 1000);
+        if (seconds <= 0) return this.handlePartnerDisconnect();
+        this.reconnectText.setText(`Reconnecting… ${seconds}s\nRoom ${roomCode} · Game paused`);
     }
 
     handlePartnerDisconnect() {
         if (this.partnerDisconnected) return;
         this.partnerDisconnected = true;
+        if (this.carTimer) this.carTimer.paused = true;
+        if (this.newtTimer) this.newtTimer.paused = true;
+        this.reconnectText?.destroy();
         
         const { width, height } = this.scale;
         
@@ -3136,6 +2659,7 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(401);
         
         this.time.delayedCall(2000, () => {
+            if (this.gameOver) return;
             this.gameOver = true;
             this.score = this.teamScore;
             this.showGameOver();
@@ -3169,19 +2693,10 @@ class GameScene extends Phaser.Scene {
         this.showGameOver();
     }
 
-    broadcastPlayerName(name) {
-        this.sendMultiplayerMessage('player_name', { playerId: playerId, name: name });
-    }
-
-    handlePartnerName(data) {
-        if (data.name) {
-            this.partnerName = data.name;
-            remotePlayerName = data.name;
-        }
-    }
     async setupVoiceChat() {
         if (!this.isMultiplayer || this.voiceChatStarting) return;
-        if (!trysteroRoom) return;
+        if (!session?.peer) return;
+        const activeSession = session;
 
         this.voiceChatStarting = true;
         this.voiceChatAvailable = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -3205,7 +2720,13 @@ class GameScene extends Phaser.Scene {
                 });
             }
 
-            setRoomListener(trysteroRoom, 'onPeerStream', (stream, peerId) => {
+            if (activeSession !== session || !session.peer) {
+                cleanupVoiceChat();
+                this.voiceChatStarting = false;
+                return;
+            }
+            session.room.onPeerStream = (stream, peerId) => {
+                if (session !== activeSession || peerId !== session.peer) return;
                 if (!remoteAudioEl) {
                     remoteAudioEl = document.createElement('audio');
                     remoteAudioEl.autoplay = true;
@@ -3216,9 +2737,9 @@ class GameScene extends Phaser.Scene {
                 remoteAudioEl.srcObject = stream;
                 voiceChatActive = true;
                 this.updateMicButton();
-            });
+            };
 
-            trysteroRoom.addStream(localStream);
+            await Promise.all(session.room.addStream(localStream, { target: session.peer }));
             voiceChatActive = true;
             this.voiceChatReady = true;
             this.voiceChatAvailable = true;
@@ -3247,7 +2768,7 @@ class GameScene extends Phaser.Scene {
     }
 
     updateMicButton() {
-        if (!this.micBtnGraphics) return;
+        if (!this.micBtnGraphics?.active) return;
         this.micBtnGraphics.clear();
 
         const x = this.micBtnX;
@@ -3261,11 +2782,11 @@ class GameScene extends Phaser.Scene {
             this.micBtnGraphics.lineStyle(2, 0x00ccff, 0.8);
             this.micBtnGraphics.strokeCircle(x, y, btnRadius);
             Icons.drawMic(this.micBtnGraphics, x, y, size, 0x00ccff);
-        } else if (!this.voiceChatAvailable) {
+        } else if (!this.voiceChatAvailable || !session?.peer) {
             this.micBtnGraphics.fillStyle(0x333333, 0.7);
             this.micBtnGraphics.fillCircle(x, y, btnRadius);
             Icons.drawMicOff(this.micBtnGraphics, x, y, size, 0x666666);
-        } else if (!localStream || !trysteroRoom) {
+        } else if (!localStream) {
             this.micBtnGraphics.fillStyle(0x223344, 0.8);
             this.micBtnGraphics.fillCircle(x, y, btnRadius);
             this.micBtnGraphics.lineStyle(2, 0x00ccff, 0.8);
@@ -3303,17 +2824,17 @@ class GameScene extends Phaser.Scene {
         this.scoreBg.lineStyle(2, 0xffcc00, 0.8);
         this.scoreBg.strokeRoundedRect(scoreX, scoreY, scoreWidth, scoreHeight, 10);
 
-        this.scoreText = this.add.text(this.scale.width - padding - 6, padding + (this.isCompact ? 12 : 18), '', {
+        this.scoreText = this.add.text(this.scale.width - padding - 6, scoreY + scoreHeight - 1, '', {
             fontFamily: 'Fredoka, sans-serif',
-            fontSize: this.isCompact ? '26px' : '35px',  // Increased by 75%
+            fontSize: this.isCompact ? '22px' : '28px',
             color: '#ffcc00',
             stroke: '#000000',
             strokeThickness: this.isCompact ? 3 : 4,
             shadow: { offsetX: 2, offsetY: 2, color: '#000000', blur: 4, fill: true }
-        }).setOrigin(1, 0).setDepth(200);
+        }).setOrigin(1, 1).setDepth(200);
 
         // "SCORE" label above the number
-        this.add.text(this.scale.width - padding - 6, padding - 2, 'SCORE', {
+        this.add.text(this.scale.width - padding - 6, scoreY + 1, 'SCORE', {
             fontFamily: 'Outfit, sans-serif',
             fontSize: this.isCompact ? '10px' : '12px',
             color: '#aaaaaa'
@@ -3370,7 +2891,7 @@ class GameScene extends Phaser.Scene {
             this.voiceChatStarting = false;
             const btnRadius = this.isCompact ? 18 : 22;
             this.micBtnX = this.scale.width - padding - btnRadius;
-            this.micBtnY = this.isCompact ? 56 : 68;
+            this.micBtnY = scoreY + scoreHeight + btnRadius + 6;
 
             this.micBtnGraphics = this.add.graphics().setDepth(200);
 
@@ -3556,7 +3077,7 @@ class GameScene extends Phaser.Scene {
     }
 
     update(time, delta) {
-        if (this.gameOver) return;
+        if (this.gameOver || this.reconnecting || this.partnerDisconnected) return;
         this.updatePlayer(time, delta);
         if (this.isMultiplayer) this.interpolateRemotePlayer(delta);
         // Host moves cars locally; guest interpolates from synced data
@@ -3870,6 +3391,7 @@ class GameScene extends Phaser.Scene {
                         if (this.remotePlayer.carried.some(n => n && n.newtId === newt.newtId)) return;
                     }
                     newt.isCarried = true;
+                    newt.pickedUpAt = Date.now();
                     newt.carriedBy = playerId || 'local'; // Use playerId for multiplayer sync
                     this.player.carried.push(newt);
                     this.createPickupEffect(newt.x, newt.y);
@@ -3889,17 +3411,25 @@ class GameScene extends Phaser.Scene {
 
         // The host checks the guest's position. Send the crossing before the save,
         // even when it falls between two movement updates.
-        if (this.isMultiplayer && !isHost) this.broadcastPlayerState(true);
+        if (this.isMultiplayer && !isHost) {
+            const now = Date.now();
+            const pending = this.player.carried.filter(n => n.dest === side && now - (n.requestedAt || 0) >= 750);
+            if (pending.length) this.broadcastPlayerState(true);
+            for (const newt of pending) {
+                newt.requestedAt = now;
+                this.sendMultiplayerMessage('newt_save', { playerId, newtId: newt.newtId, correct: true });
+            }
+            // Keep the cargo and hints until the host confirms or corrects the pickup.
+            return;
+        }
         this.player.carried = this.player.carried.filter(newt => {
             if (newt.dest !== side) return true;
 
             this.streak++;
             this.maxStreak = Math.max(this.maxStreak, this.streak);
-            if (!this.isMultiplayer || isHost) {
-                if (this.isMultiplayer) this.teamScore += 100;
-                else this.score += 100;
-                this.saved++;
-            }
+            if (this.isMultiplayer) this.teamScore += 100;
+            else this.score += 100;
+            this.saved++;
 
             if (this.cache.audio.exists('sfx_saved')) this.sound.play('sfx_saved', { volume: 0.6 });
             if (navigator.vibrate) navigator.vibrate(30);
@@ -3911,9 +3441,7 @@ class GameScene extends Phaser.Scene {
                 this.sendMultiplayerMessage('newt_save', {
                     playerId,
                     newtId: newt.newtId,
-                    correct: true,
-                    x: newt.x,
-                    y: newt.y
+                    correct: true
                 });
             }
             newt.destroy();
@@ -4228,8 +3756,10 @@ class GameScene extends Phaser.Scene {
         }
         // Cleanup multiplayer
         if (this.isMultiplayer) {
+            cleanupVoiceChat();
+            this.reconnectText?.destroy();
             // Broadcast game over to partner (not disconnect)
-            this.broadcastGameOver();
+            if (isHost) this.broadcastGameOver();
             if (this.broadcastTimer) this.broadcastTimer.destroy();
             if (this.gameStateBroadcastTimer) this.gameStateBroadcastTimer.destroy();
             if (this.disconnectCheckTimer) this.disconnectCheckTimer.destroy();
@@ -4658,7 +4188,7 @@ class GameScene extends Phaser.Scene {
             container.destroy();
             this.quitModalContainer = null;
             if (this.isMultiplayer) {
-                this.sendMultiplayerMessage('player_disconnect', { playerId: playerId });
+                this.broadcastDisconnect();
                 cleanupMultiplayerState();
             }
             if (this.rainBgm) {

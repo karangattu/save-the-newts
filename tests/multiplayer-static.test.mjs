@@ -29,33 +29,28 @@ test('multiplayer sync uses 60Hz peer player updates and 20Hz world snapshots vi
     assertSourceMatches(gameSource, /function quantizeRatio/, 'ratios should be quantized before broadcast');
     assertSourceMatches(gameSource, /shouldBroadcastPlayerState\(payload, force/, 'unchanged player states should be skipped');
     assertSourceMatches(gameSource, /getTrystero\(\)/, 'multiplayer should retrieve Trystero instance');
-    assertSourceMatches(gameSource, /initTrysteroRoom\(code\)/, 'multiplayer should initialize Trystero room');
-    assertSourceMatches(gameSource, /initTrysteroActions\(room\)/, 'multiplayer should declare Trystero action channels');
-    assertSourceMatches(gameSource, /sendMultiplayerMessage\(event, payload, options = \{\}\)/, 'sync should route through shared action sender');
+    assertSourceMatches(gameSource, /sendMultiplayerMessage\(event, payload\)/, 'sync should route through shared action sender');
 
     const playerBroadcast = sourceBetween('    broadcastPlayerState', '    broadcastGameState');
     assertSourceDoesNotMatch(playerBroadcast, /broadcastGameState\(/, 'player packets should not trigger full world snapshots');
-    assertSourceMatches(playerBroadcast, /sendMultiplayerMessage\('player_update', payload, \{ volatile: true \}\)/, 'player movement should use volatile action');
 
     assertSourceMatches(gameSource, /getWorldUpdateDelay\(\)[\s\S]*WORLD_UPDATE_MS/, 'world timer helper should choose peer world rate');
     assertSourceMatches(gameSource, /gameStateBroadcastTimer[\s\S]*getWorldUpdateDelay\(\)/, 'host world snapshots should use their own timer helper');
-    assertSourceDoesNotMatch(gameSource, /multiplayerChannel/, 'game sync should not depend on Supabase realtime channels');
 });
 
 test('voice chat uses Trystero media streams and activates only on user interaction', () => {
     assertSourceDoesNotMatch(gameSource, /Start voice chat\s*\n\s*this\.setupVoiceChat\(\)/, 'voice chat should not auto-start');
     assertSourceMatches(gameSource, /toggleMute\(\)[\s\S]*this\.setupVoiceChat\(\)/, 'mic button should opt into voice setup');
-    assertSourceMatches(gameSource, /trysteroRoom\.addStream\(localStream\)/, 'local microphone stream should be added to Trystero room');
-    assertSourceMatches(gameSource, /'onPeerStream'/, 'remote audio stream should be handled via onPeerStream');
+    assertSourceMatches(gameSource, /session\.room\.addStream\(localStream, \{ target: session\.peer \}\)/, 'local microphone stream should be added to Trystero room');
+    assertSourceMatches(gameSource, /\.onPeerStream/, 'remote audio stream should be handled via onPeerStream');
     assertSourceMatches(gameSource, /cleanupVoiceChat\(\)/, 'voice chat cleanup function should exist');
 });
 
-test('multiplayer lobby and room lifecycle are serverless P2P', () => {
+test('multiplayer loads the dual transport before the game and pins its WebRTC imports', () => {
+    assertSourceMatches(htmlSource, /assets\/multiplayer\.js[\s\S]*game-phaser\.js/, 'session must load before the game');
     assertSourceMatches(htmlSource, /trystero@0\.25\.3\/nostr/, 'index.html should pin the Trystero nostr module');
     assertSourceMatches(gameSource, /trystero@0\.25\.3\/nostr/, 'the dynamic nostr import should use the pinned version');
     assertSourceMatches(gameSource, /trystero@0\.25\.3\/torrent/, 'the fallback torrent import should use the pinned version');
-    assertSourceMatches(gameSource, /createRoom\(hostCharacter\)/, 'createRoom should create a P2P room with code');
-    assertSourceMatches(gameSource, /joinRoom\(code, guestCharacter\)/, 'joinRoom should connect to existing P2P room code');
     assertSourceMatches(gameSource, /cleanupMultiplayerState\(\)/, 'cleanupMultiplayerState should teardown room and state');
 });
 
